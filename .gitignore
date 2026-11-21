@@ -4,5 +4,5 @@ __pycache__/
 *.pyc
 .env
 reference.txt
-practice
+practice/
 hand_landmarker.task
