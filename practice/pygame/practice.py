@@ -2,6 +2,39 @@ import pygame
 import sys 
 import math
 
+def Fire(start_x, start_y):
+    global visibility, color, base_radius, amplitude, frequency, text, transparency
+    visibility = True
+    color = (255, 0, 0)  # Change color to red when '1' is pressed
+    base_radius = 50
+    amplitude = 10
+    frequency = 0.008
+    text = font.render("FIRE", True, (255, 255, 255))
+    transparency = pygame.Surface((width, height), pygame.SRCALPHA)  # Create a transparent surface
+
+def Water(start_x, start_y ):
+    global visibility, color, base_radius, amplitude, frequency, text, transparency
+    visibility = True
+    color = (0, 0, 255)  # Change color to blue when '2' is pressed
+    base_radius = 35
+    amplitude = 10
+    frequency = 0.003
+    text = font.render("WATER", True, (255, 255, 255))
+    transparency = pygame.Surface((width, height), pygame.SRCALPHA)  # Create a transparent surface
+
+def Air(start_x, start_y):
+    global visibility, color, base_radius, amplitude, frequency, text, transparency
+    visibility = True
+    color = (0, 255, 0)  # Change color to green when '3' is pressed
+    base_radius = 25
+    amplitude = 10
+    frequency = 0.012
+    text = font.render("AIR", True, (255, 255, 255))
+    transparency = pygame.Surface((width, height), pygame.SRCALPHA)  # Create a transparent surface
+
+def outer_circle(start_x, start_y, r):
+    pygame.draw.circle(transparency, color + (35,), (start_x, start_y), r+40)  # Draw on the transparent surface with alpha
+    screen.blit(transparency, (0, 0))
 
 pygame.init()
 
@@ -20,6 +53,10 @@ font = pygame.font.Font(None, 40)
 color = (255, 255, 255)
 r = 0
 text = font.render("START", True, (255, 255, 255))
+base_radius = 0
+amplitude = 0
+frequency = 0
+transparency = pygame.Surface((width, height), pygame.SRCALPHA)
 
 while True:
     for event in pygame.event.get():
@@ -32,20 +69,11 @@ while True:
                 visibility = False  # Toggle visibility when spacebar is pressed
                 text = font.render("RESET", True, (255, 255, 255))
             elif event.key == pygame.K_1:
-                visibility = True
-                color = (255, 0, 0)  # Change color to red when '1' is pressed
-                r = 50
-                text = font.render("FIRE", True, (255, 255, 255))
+                Fire(start_x, start_y)
             elif event.key == pygame.K_2:
-                visibility = True
-                color = (0, 0, 255)  # Change color to blue when '2' is pressed
-                r = 35
-                text = font.render("WATER", True, (255, 255, 255))
+                Water(start_x, start_y)
             elif event.key == pygame.K_3:
-                visibility = True
-                color = (0, 255, 0)  # Change color to green when '3' is pressed
-                r = 25
-                text = font.render("AIR", True, (255, 255, 255))
+                Air(start_x, start_y)
 
     mouse_x, mouse_y = pygame.mouse.get_pos() # to get the position of the cursor
     mouse_x = max(50, min(width - 50, mouse_x))
@@ -67,10 +95,14 @@ while True:
         start_x, start_y = mouse_x, mouse_y
 
     screen.fill((0, 0, 0))  # black background
-                
+    transparency.fill((0, 0, 0, 0))
+
     if visibility:
-        pygame.draw.circle(screen, color, (start_x, start_y), r)  # circle
-        
+        r = int(base_radius + amplitude * math.sin(frequency * pygame.time.get_ticks()))
+        outer_circle(start_x, start_y, r)
+        screen.blit(transparency, (0, 0))
+
+
     screen.blit(text,(20,20))
 
     pygame.display.flip()
