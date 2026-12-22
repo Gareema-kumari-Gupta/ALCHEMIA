@@ -7,7 +7,7 @@ from mediapipe.tasks.python.vision import (
     RunningMode,
 )  # tells the mediapipeline how to work
 from mediapipe.tasks.python.core.base_options import BaseOptions  # the model itself
-
+from alchemia.gestures.hand_tracker import HandTracker
 
 from alchemia.gestures.gesture_classifier import (
     distance,
@@ -17,44 +17,15 @@ from alchemia.gestures.gesture_classifier import (
     peace
 )
 
-
-# 1. SETUP
-options = HandLandmarkerOptions(
-    base_options=BaseOptions(
-        model_asset_path="assets/models/hand_landmarker.task"
-    ),  # says where the model is located
-    running_mode=RunningMode.VIDEO,  # doen't assume it as a single photo(uses motion tarcking for better accuracy)
-    num_hands=1,  # to tell the code how many hands to look for
-)
-detector = HandLandmarker.create_from_options(
-    options
-)  # loads the model into RAM(reads the .task file, unpacks the model and prepare it to analysis images)
-
-# 2. WEBCAM
-cap = cv2.VideoCapture(0)  # opens the camera
-frame_count = 0  # to tell the model how many photos have been at what millisecond
+tracker = HandTracker()
 
 # 3. LOOP
 while True:
-    ret, frame = cap.read()  # camera takes the photo and returns it as a frame
-    if not ret:  # to state that camera is working or not
-        break
 
-    frame = cv2.flip(frame, 1)  # to flip the frame horizontally
-    rgb_frame = cv2.cvtColor(
-        frame, cv2.COLOR_BGR2RGB
-    )  # opencv knows BGR, mediapipe knows RGB. so, we convert it
+    frame, hands = tracker.get_frame()
 
-    mp_image = mp.Image(
-        image_format=mp.ImageFormat.SRGB, data=rgb_frame
-    )  # frame needs to be stored in special format, won't accept raw numpy
-    results = detector.detect_for_video(
-        mp_image, frame_count * 33
-    )  # looks at the frame and returns the results. 33 is the time between frames in milliseconds, so we multiply it by the frame count to get the time of the current frame
-    frame_count += 1  # increase the counter for the next loop
-
-    if (results.hand_landmarks):  # checks if hand is visible or not if yes it will execut the inside code if not then skip
-        for hand in results.hand_landmarks:
+    if (hands):  # checks if hand is visible or not if yes it will execut the inside code if not then skip
+        for hand in hands:
 
             # --- Gesture classification ---
             if fist(hand):
@@ -90,5 +61,5 @@ while True:
         break
 
 # 4. CLEANUP
-cap.release()  # tells the code to sleep and let other apps use the camera
+tracker.cap.release()  # tells the code to sleep and let other apps use the camera
 cv2.destroyAllWindows()  # closes all open cv window
