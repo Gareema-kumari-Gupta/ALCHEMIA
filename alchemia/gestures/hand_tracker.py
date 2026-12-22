@@ -48,3 +48,7 @@ class HandTracker:
         self.frame_count += 1
 
         return frame, results.hand_landmarks
+
+    def close(self):
+        self.cap.release()
+        self.detector.close()

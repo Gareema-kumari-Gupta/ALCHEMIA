@@ -61,5 +61,5 @@ while True:
         break
 
 # 4. CLEANUP
-tracker.cap.release()  # tells the code to sleep and let other apps use the camera
-cv2.destroyAllWindows()  # closes all open cv window
+tracker.close()
+cv2.destroyAllWindows()
