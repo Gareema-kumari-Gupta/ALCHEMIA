@@ -13,7 +13,7 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("My Game")
 clock = pygame.time.Clock()
 
-image = pygame.image.load("butterfly.png").convert_alpha()
+image = pygame.image.load("assets/images/butterfly.png").convert_alpha()
 # cords = (400,600)
 
 width, height = image.get_size()
