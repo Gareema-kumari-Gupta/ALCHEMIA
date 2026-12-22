@@ -20,3 +20,5 @@ pygame.draw.line(surface, color, start_pos, end_pos, width=1) #to draw a line
 # Example: A black diagonal line 5 pixels wide
 pygame.draw.line(screen, (0, 0, 0), (0, 0), (400, 400), width=5)
 
+(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\HP\ALCHEMIA\venv312\Scripts\Activate.ps1)
+incase the venv doesn't get Activate automatically
