@@ -7,36 +7,6 @@ import cv2
 # OpenCV: Used to access the camera, display the camera feed,
 # draw circles, draw rectangles, and display text on the frame.
 
-import math
-
-# Python's math module: Provides mathematical functions.
-# It was useful for calculating distances between landmarks
-# in our gesture classifier.
-
-import mediapipe as mp
-
-# MediaPipe: Used for hand tracking and detecting hand landmarks.
-# We use the alias 'mp' to access MediaPipe features more easily.
-
-from mediapipe.tasks.python.vision import (
-    HandLandmarker,
-    HandLandmarkerOptions,
-    RunningMode,
-)
-
-# These are MediaPipe components used to configure and run
-# the hand landmark detection model.
-#
-# NOTE: Our HandTracker class already handles these imports
-# internally, so they aren't needed directly in this file.
-
-from mediapipe.tasks.python.core.base_options import BaseOptions
-
-# BaseOptions helps configure the model, including specifying
-# the location of the hand_landmarker.task model file.
-#
-# This is also handled inside our HandTracker class.
-
 from alchemia.gestures.hand_tracker import HandTracker
 
 # Imports our own HandTracker class.
@@ -55,19 +25,11 @@ from alchemia.gestures.gesture_classifier import distance, fist, point, open_pal
 # peace() checks whether the hand forms a peace gesture.
 
 from alchemia.gestures.gesture_toggle import update_active_element
+from alchemia.visuals.fire import Fire
 
 # Load the Fire image
-fire_image = cv2.imread(
-    "assets/images/fire.png",
-    cv2.IMREAD_UNCHANGED
-)
-
-if fire_image is None:
-    print("Error: Fire image could not be loaded!")
-else:
-    # Resize Fire image to fit the camera frame
-    print("Fire image loaded and resized successfully!")
-
+fire = Fire("assets/images/fire.png")
+fire_image = fire.image
 
 active_element = None
 
@@ -85,8 +47,6 @@ tracker = HandTracker()
 # We can now use tracker.get_frame() to receive camera frames
 # and the detected hand landmarks.
 
-animation_frame = 0
-
 # ============================================================
 # 3. MAIN CAMERA LOOP
 # ============================================================
@@ -97,8 +57,6 @@ while True:
 
     # Every iteration processes a new camera frame.
 
-    animation_frame += 1
-
     frame, hands = tracker.get_frame()
 
     # get_frame() returns TWO things:
@@ -108,6 +66,8 @@ while True:
 
     # 2. hands:
     #    The hand landmarks detected by MediaPipe.
+
+    fire.animation_frame += 1
 
     # If no hand is detected, hands will be empty or None,
     # depending on how our HandTracker returns its result.
@@ -324,65 +284,21 @@ while True:
             center_x = (min_x + max_x) // 2
             center_y = (min_y + max_y) // 2
 
-            fire_width = int(box_width * 1.5)
-            fire_height = int(box_height * 1.5)
-
-            flicker = math.sin(animation_frame * 0.1)
-
-            fire_width = int(fire_width * (1 + flicker * 0.112))
-            fire_height = int(fire_height * (1 + flicker * 0.112))
-
-            fire_x = center_x - fire_width // 2
-            fire_y = center_y - fire_height // 2
+            fire_width, fire_height, fire_x, fire_y = fire.get_position(
+                box_width, box_height, center_x, center_y
+            )
 
             if active_element == "FIRE":
 
-                fire_resized = cv2.resize(fire_image, (fire_width, fire_height))
+                fire_resized = fire.resize(fire_width, fire_height)
 
-                # Keep Fire inside the camera frame
-                x1 = max(0, fire_x)
-                y1 = max(0, fire_y)
-
-                x2 = min(frame.shape[1], fire_x + fire_width)
-                y2 = min(frame.shape[0], fire_y + fire_height)
-
-                # Calculate which part of the Fire image is visible
-                fire_x1 = x1 - fire_x
-                fire_y1 = y1 - fire_y
-
-                fire_x2 = fire_x1 + (x2 - x1)
-                fire_y2 = fire_y1 + (y2 - y1)
-
-                # Place the visible portion of Fire inside the camera frame
-                if x1 < x2 and y1 < y2:
-
-                    # Select the visible portion of the Fire image
-                    fire_crop = fire_resized[fire_y1:fire_y2, fire_x1:fire_x2]
-
-                    # Separate colour and transparency
-                    fire_rgb = fire_crop[:, :, :3]
-                    fire_alpha = fire_crop[:, :, 3]
-
-                    # Convert transparency values from 0–255 to 0–1
-                    alpha = fire_alpha.astype(float) / 255.0
-
-                    # Make Fire a little more translucent
-                    alpha = alpha * 1.0
-
-                    # Add a channel dimension so alpha can blend all 3 colour channels
-                    alpha = alpha[:, :, None]
-
-                    # Get the corresponding camera region
-                    background = frame[y1:y2, x1:x2]
-
-                    # Blend the Fire image with the camera
-                    blended = (
-                        background * (1 - alpha) +
-                        fire_rgb * alpha
-                    )
-
-                    # Put the blended result back into the camera frame
-                    frame[y1:y2, x1:x2] = blended.astype("uint8")
+                fire.draw(
+                    frame,
+                    fire_x,
+                    fire_y,
+                    fire_width,
+                    fire_height
+                )
 
             # =================================================
             # 3.7 CALCULATE THE WIDTH AND HEIGHT
