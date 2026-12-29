@@ -28,6 +28,7 @@ def point(hand):
         middle_curled and ring_curled and pinky_curled and thumb_curled and index_curled
     )
 
+
 def open_palm(hand):
 
     index_extended = hand[8].y < hand[6].y
@@ -35,12 +36,7 @@ def open_palm(hand):
     ring_extended = hand[16].y < hand[14].y
     pinky_extended = hand[20].y < hand[18].y
 
-    return (
-        index_extended
-        and middle_extended
-        and ring_extended
-        and pinky_extended
-    )
+    return index_extended and middle_extended and ring_extended and pinky_extended
 
 
 def peace(hand):
