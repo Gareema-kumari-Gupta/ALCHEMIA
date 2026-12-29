@@ -128,7 +128,7 @@ ALCHEMIA/
 │
 ├── assets/
 │   ├── images/
-│   │   ├── butterfly.png
+│   │   ├── butterfly.jpg
 │   │   └── fire.jpg
 │   │
 │   └── models/

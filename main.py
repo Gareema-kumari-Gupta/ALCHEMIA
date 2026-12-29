@@ -44,20 +44,23 @@ from alchemia.gestures.hand_tracker import HandTracker
 # hand landmarks in each camera frame.
 
 
-from alchemia.gestures.gesture_classifier import distance, fist, point, L_sign, peace
+from alchemia.gestures.gesture_classifier import distance, fist, point, open_palm, peace
 
 # Imports our gesture recognition functions.
 #
 # distance() calculates the distance between two landmarks.
 # fist() checks whether the hand forms a fist.
 # point() checks whether the index finger is pointing.
-# L_sign() checks whether the hand forms a L_sign gesture.
+# open_palm() checks whether the hand forms a open_palm gesture.
 # peace() checks whether the hand forms a peace gesture.
 
 from alchemia.gestures.gesture_toggle import update_active_element
 
 # Load the Fire image
-fire_image = cv2.imread("assets/images/fire.jpg")
+fire_image = cv2.imread(
+    "assets/images/fire.png",
+    cv2.IMREAD_UNCHANGED
+)
 
 if fire_image is None:
     print("Error: Fire image could not be loaded!")
@@ -144,8 +147,8 @@ while True:
                 gesture = "WATER"
                 color = (255, 0, 0)
 
-            elif L_sign(hand):
-                detected_gesture = "L_sign"
+            elif open_palm(hand):
+                detected_gesture = "open_palm"
                 gesture = "FIRE"
                 color = (0, 0, 255)
 
@@ -318,22 +321,14 @@ while True:
             box_width = max_x - min_x
             box_height = max_y - min_y
 
-            print("Hand box:", box_width, "x", box_height)
-
             center_x = (min_x + max_x) // 2
             center_y = (min_y + max_y) // 2
-
-            print("Hand center:", center_x, center_y)
 
             fire_width = int(box_width * 1.5)
             fire_height = int(box_height * 1.5)
 
-            print("Fire dimensions:", fire_width, "x", fire_height)
-
             fire_x = center_x - fire_width // 2
             fire_y = center_y - fire_height // 2
-
-            print("Fire position:", fire_x, fire_y)
 
             if active_element == "FIRE":
 
@@ -355,7 +350,34 @@ while True:
 
                 # Place the visible portion of Fire inside the camera frame
                 if x1 < x2 and y1 < y2:
-                    frame[y1:y2, x1:x2] = fire_resized[fire_y1:fire_y2, fire_x1:fire_x2]
+
+                    # Select the visible portion of the Fire image
+                    fire_crop = fire_resized[fire_y1:fire_y2, fire_x1:fire_x2]
+
+                    # Separate colour and transparency
+                    fire_rgb = fire_crop[:, :, :3]
+                    fire_alpha = fire_crop[:, :, 3]
+
+                    # Convert transparency values from 0–255 to 0–1
+                    alpha = fire_alpha.astype(float) / 255.0
+
+                    # Make Fire a little more translucent
+                    alpha = alpha * 1.0
+
+                    # Add a channel dimension so alpha can blend all 3 colour channels
+                    alpha = alpha[:, :, None]
+
+                    # Get the corresponding camera region
+                    background = frame[y1:y2, x1:x2]
+
+                    # Blend the Fire image with the camera
+                    blended = (
+                        background * (1 - alpha) +
+                        fire_rgb * alpha
+                    )
+
+                    # Put the blended result back into the camera frame
+                    frame[y1:y2, x1:x2] = blended.astype("uint8")
 
             # =================================================
             # 3.7 CALCULATE THE WIDTH AND HEIGHT

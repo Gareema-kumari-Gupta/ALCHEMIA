@@ -1,14 +1,10 @@
-
 import cv2
 import os
-
 
 # Get the project root directory.
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-FIRE_IMAGE_PATH = os.path.join(
-    PROJECT_ROOT, "assets", "images", "fire.jpg"
-)
+FIRE_IMAGE_PATH = os.path.join(PROJECT_ROOT, "assets", "images", "fire.jpg")
 
 
 def test_fire_image_loads():

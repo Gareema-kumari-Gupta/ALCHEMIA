@@ -122,9 +122,7 @@ clock = pygame.time.Clock()
 # 5. LOADING THE IMAGE
 # ============================================================
 
-image = pygame.image.load(
-    "assets/images/butterfly.png"
-).convert_alpha()
+image = pygame.image.load("assets/images/butterfly.jpg").convert_alpha()
 
 # image.load() reads the butterfly image from the given path.
 #
@@ -263,7 +261,6 @@ for y in range(height):
         # The coordinates are:
         # (x, y)
 
-
         # ----------------------------------------------------
         # 9.2 EXTRACT RGB COLOUR VALUES
         # ----------------------------------------------------
@@ -281,7 +278,6 @@ for y in range(height):
         # We extract the RGB values separately
         # so that we can examine the pixel's colour.
 
-
         # ----------------------------------------------------
         # 9.3 CLASSIFY THE PIXEL
         # ----------------------------------------------------
@@ -298,7 +294,6 @@ for y in range(height):
             # to become True.
             #
             # Increase the black_pixel counter by one.
-
 
         else:
 
@@ -323,9 +318,7 @@ print(f"number of black pixel in the image are {black_pixel}")
 # Displays the number of pixels classified as black.
 
 
-print(
-    f"number of non black pixel are {(height * width) - black_pixel}"
-)
+print(f"number of non black pixel are {(height * width) - black_pixel}")
 
 # Calculates the remaining number of pixels by subtracting
 # the black-pixel count from the total number of image pixels.
@@ -432,7 +425,6 @@ while running:
             # Setting running to False causes the
             # while loop to stop.
 
-
     # --------------------------------------------------------
     # 12.2 CLEAR THE SCREEN
     # --------------------------------------------------------
@@ -447,7 +439,6 @@ while running:
     #
     # This prevents old drawings from remaining
     # on the screen.
-
 
     # --------------------------------------------------------
     # 12.3 RECONSTRUCT THE IMAGE USING CIRCLES
@@ -467,7 +458,6 @@ while running:
         # x stores the original horizontal coordinate.
         # y stores the original vertical coordinate.
 
-
         # ----------------------------------------------------
         # 12.4 SCALE AND POSITION EACH PIXEL
         # ----------------------------------------------------
@@ -482,7 +472,6 @@ while running:
         # Then, add offset_x to move it towards
         # the centre of the window.
 
-
         new_y = y * scale + offset_y
 
         # Apply the same transformation to the y-coordinate.
@@ -494,17 +483,11 @@ while running:
         # Together, new_x and new_y represent the
         # transformed position of the original pixel.
 
-
         # ----------------------------------------------------
         # 12.5 DRAW A CIRCLE AT THE TRANSFORMED POSITION
         # ----------------------------------------------------
 
-        pygame.draw.circle(
-            screen,
-            (255, 255, 255),
-            (new_x, new_y),
-            2
-        )
+        pygame.draw.circle(screen, (255, 255, 255), (new_x, new_y), 2)
 
         # draw.circle() draws a circle on the display surface.
         #
@@ -525,7 +508,6 @@ while running:
         #
         # When all circles are drawn together,
         # they recreate the overall shape of the butterfly.
-
 
     # --------------------------------------------------------
     # 12.6 UPDATE THE DISPLAY
