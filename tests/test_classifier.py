@@ -1,9 +1,3 @@
-from alchemia.gestures.gesture_classifier import (
-    distance,
-    fist,
-    point,
-    claw,
-    peace
-)
+from alchemia.gestures.gesture_classifier import distance, fist, point, open_palm, peace
 
 print("Gesture classifier imported successfully!")

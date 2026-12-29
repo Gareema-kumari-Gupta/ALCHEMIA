@@ -1,4 +1,3 @@
-
 def update_active_element(active_element, gesture):
     """
     Update the active element based on the detected gesture.
@@ -14,7 +13,7 @@ def update_active_element(active_element, gesture):
         if gesture == "PEACE":
             return "WATER"
 
-        elif gesture == "CLAW":
+        elif gesture == "open_palm":
             return "FIRE"
 
         elif gesture == "POINT":
@@ -22,4 +21,3 @@ def update_active_element(active_element, gesture):
 
     # If an element is already active, keep it unchanged.
     return active_element
-

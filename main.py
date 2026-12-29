@@ -44,18 +44,17 @@ from alchemia.gestures.hand_tracker import HandTracker
 # hand landmarks in each camera frame.
 
 
-from alchemia.gestures.gesture_classifier import distance, fist, point, claw, peace
+from alchemia.gestures.gesture_classifier import distance, fist, point, open_palm, peace
 
 # Imports our gesture recognition functions.
 #
 # distance() calculates the distance between two landmarks.
 # fist() checks whether the hand forms a fist.
 # point() checks whether the index finger is pointing.
-# claw() checks whether the hand forms a claw gesture.
+# open_palm() checks whether the hand forms a open_palm gesture.
 # peace() checks whether the hand forms a peace gesture.
 
 from alchemia.gestures.gesture_toggle import update_active_element
-
 
 # Load the Fire image
 fire_image = cv2.imread("assets/images/fire.jpg")
@@ -112,16 +111,9 @@ while True:
     # Display Fire only when FIRE is the active element.
     if active_element == "FIRE":
 
-        fire_resized = cv2.resize(
-            fire_image,
-            (frame.shape[1], frame.shape[0])
-        )
+        fire_resized = cv2.resize(fire_image, (frame.shape[1], frame.shape[0]))
 
-        frame = cv2.addWeighted(
-            frame, 1,
-            fire_resized, 0.5,
-            0
-        )
+        frame = cv2.addWeighted(frame, 1, fire_resized, 0.5, 0)
 
     # ========================================================
     # 3.1 CHECK WHETHER A HAND IS DETECTED
@@ -143,39 +135,38 @@ while True:
             # 3.2 GESTURE CLASSIFICATION
             # =================================================
 
-            
-            if fist(hand):
-                detected_gesture = "FIST"
-                gesture = "RESET"
-                color = (125, 125, 125)
+            for hand in hands:
 
-            elif point(hand):
-                detected_gesture = "POINT"
-                gesture = "AIR"
-                color = (0, 255, 0)
+                if fist(hand):
+                    detected_gesture = "FIST"
+                    gesture = "RESET"
+                    color = (125, 125, 125)
 
-            elif peace(hand):
-                detected_gesture = "PEACE"
-                gesture = "WATER"
-                color = (255, 0, 0)
+                elif point(hand):
+                    detected_gesture = "POINT"
+                    gesture = "AIR"
+                    color = (0, 255, 0)
 
-            elif claw(hand):
-                detected_gesture = "CLAW"
-                gesture = "FIRE"
-                color = (0, 0, 255)
+                elif peace(hand):
+                    detected_gesture = "PEACE"
+                    gesture = "WATER"
+                    color = (255, 0, 0)
 
-            else:
-                detected_gesture = "UNKNOWN"
-                gesture = "UNKNOWN"
-                color = (0, 0, 0)
+                elif open_palm(hand):
+                    detected_gesture = "open_palm"
+                    gesture = "FIRE"
+                    color = (0, 0, 255)
 
+                else:
+                    detected_gesture = "UNKNOWN"
+                    gesture = "UNKNOWN"
+                    color = (0, 0, 0)
 
-            # Update the currently active element.
-            active_element = update_active_element(
-                active_element,
-                detected_gesture
-            )
+                # Update the active element AFTER detecting the gesture.
+                active_element = update_active_element(active_element, detected_gesture)
 
+                # Temporary debugging output.
+                print("Detected:", detected_gesture, "| Active:", active_element)
 
             # Each function checks whether the detected hand
             # matches a particular gesture.

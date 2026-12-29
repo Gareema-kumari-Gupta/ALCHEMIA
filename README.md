@@ -1,4 +1,5 @@
 # 🔥 ALCHEMIA
+
 ### Gesture-Controlled Interactive Elemental Visual Experience
 
 > Where gestures become elements, and elements become experiences.
@@ -53,12 +54,15 @@ The long-term vision for ALCHEMIA is to create an immersive, gesture-controlled 
 The broader concept revolves around three elemental systems:
 
 ### 🔥 FIRE
+
 Dynamic flames, glowing particles, energetic movements, and particle-based transformations.
 
 ### 💧 WATER
+
 Fluid motion, flowing particles, wave-like movements, and smooth transitions.
 
 ### 🌪️ AIR
+
 Atmospheric particles, swirling movements, flowing effects, and abstract visual patterns.
 
 Each element will have its own visual identity, animation behaviour, and interaction mechanism.
@@ -96,15 +100,15 @@ The intended interaction flow is:
 
 ## 🛠️ Technologies Used
 
-| Technology | Purpose |
-|---|---|
-| Python 3.12 | Primary programming language |
-| OpenCV | Webcam access and computer vision |
-| MediaPipe | Real-time hand landmark detection |
-| Pygame | Rendering and interactive visual effects |
-| NumPy | Numerical operations and image processing |
-| Math | Distance calculations and particle movement |
-| Git & GitHub | Version control and project management |
+| Technology   | Purpose                                     |
+| ------------ | ------------------------------------------- |
+| Python 3.12  | Primary programming language                |
+| OpenCV       | Webcam access and computer vision           |
+| MediaPipe    | Real-time hand landmark detection           |
+| Pygame       | Rendering and interactive visual effects    |
+| NumPy        | Numerical operations and image processing   |
+| Math         | Distance calculations and particle movement |
+| Git & GitHub | Version control and project management      |
 
 ### Development Environment
 
@@ -203,12 +207,12 @@ These landmarks are used by the gesture classifier to identify predefined hand g
 
 ### Current Gesture Mapping
 
-| Gesture | Assigned Action | Status |
-|---|---|---|
-| Fist | RESET | Implemented |
-| Point | AIR | Implemented |
-| Peace | WATER | Implemented |
-| Claw | FIRE | Implemented |
+| Gesture   | Assigned Action | Status      |
+| --------- | --------------- | ----------- |
+| Fist      | RESET           | Implemented |
+| Point     | AIR             | Implemented |
+| Peace     | WATER           | Implemented |
+| open_palm | FIRE            | Implemented |
 
 The gesture classification logic is maintained separately in:
 
@@ -427,22 +431,22 @@ Additional tests will be introduced as more components are developed.
 
 **Project Status: In Development**
 
-| Component | Status |
-|---|---|
-| Project structure | Completed |
-| Python environment setup | Completed |
-| Dependency management | Completed |
-| Gesture classification | Implemented |
-| MediaPipe hand tracking | Implemented |
-| HandTracker modularisation | Implemented |
-| Webcam resource cleanup | Implemented |
-| Pygame image loading | Implemented |
-| Fire image processing | In Progress |
-| Particle generation | Planned |
-| Fire particle animation | Planned |
-| Webcam integration with Pygame | Planned |
-| Hand-controlled Fire visual | Planned |
-| Complete visual integration | Planned |
+| Component                      | Status      |
+| ------------------------------ | ----------- |
+| Project structure              | Completed   |
+| Python environment setup       | Completed   |
+| Dependency management          | Completed   |
+| Gesture classification         | Implemented |
+| MediaPipe hand tracking        | Implemented |
+| HandTracker modularisation     | Implemented |
+| Webcam resource cleanup        | Implemented |
+| Pygame image loading           | Implemented |
+| Fire image processing          | In Progress |
+| Particle generation            | Planned     |
+| Fire particle animation        | Planned     |
+| Webcam integration with Pygame | Planned     |
+| Hand-controlled Fire visual    | Planned     |
+| Complete visual integration    | Planned     |
 
 ---
 
