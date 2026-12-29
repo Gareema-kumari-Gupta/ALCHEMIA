@@ -55,6 +55,17 @@ from alchemia.gestures.gesture_classifier import distance, fist, point, claw, pe
 # peace() checks whether the hand forms a peace gesture.
 
 
+# Load the Fire image
+fire_image = cv2.imread("assets/images/fire.jpg")
+
+if fire_image is None:
+    print("Error: Fire image could not be loaded!")
+else:
+    # Resize Fire image to fit the camera frame
+    fire_image = cv2.resize(fire_image, (800, 600))
+    print("Fire image loaded and resized successfully!")
+
+
 # ============================================================
 # 2. INITIALIZING THE HAND TRACKER
 # ============================================================
@@ -370,10 +381,12 @@ while True:
             # 3.11 DRAW THE SQUARE AROUND THE HAND
             # =================================================
 
+            padding = 15
+
             cv2.rectangle(
                 frame,
-                (square_x, square_y - 15),
-                (square_x + side, (square_y + side) + 15),
+                (square_x - padding, square_y - padding),
+                (square_x + side + padding, square_y + side + padding),
                 (0, 255, 255),
                 2,
             )
@@ -441,6 +454,10 @@ while True:
     # - The detected gesture name.
     # - The square around the hand.
     # - The 21 landmark dots.
+
+
+    cv2.imshow("Fire Image", fire_image)
+
 
     # ========================================================
     # 3.14 CHECK WHETHER THE USER WANTS TO EXIT
