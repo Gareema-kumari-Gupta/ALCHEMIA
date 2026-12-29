@@ -85,6 +85,7 @@ tracker = HandTracker()
 # We can now use tracker.get_frame() to receive camera frames
 # and the detected hand landmarks.
 
+animation_frame = 0
 
 # ============================================================
 # 3. MAIN CAMERA LOOP
@@ -95,6 +96,8 @@ while True:
     # presses the 'q' key.
 
     # Every iteration processes a new camera frame.
+
+    animation_frame += 1
 
     frame, hands = tracker.get_frame()
 
@@ -159,9 +162,6 @@ while True:
 
                 # Update the active element AFTER detecting the gesture.
             active_element = update_active_element(active_element, detected_gesture)
-
-            # Temporary debugging output.
-            print("Detected:", detected_gesture, "| Active:", active_element)
 
             # Each function checks whether the detected hand
             # matches a particular gesture.
@@ -326,6 +326,11 @@ while True:
 
             fire_width = int(box_width * 1.5)
             fire_height = int(box_height * 1.5)
+
+            flicker = math.sin(animation_frame * 0.1)
+
+            fire_width = int(fire_width * (1 + flicker * 0.112))
+            fire_height = int(fire_height * (1 + flicker * 0.112))
 
             fire_x = center_x - fire_width // 2
             fire_y = center_y - fire_height // 2
