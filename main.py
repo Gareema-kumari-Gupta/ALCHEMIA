@@ -1,44 +1,22 @@
 # ============================================================
-# ALCHEMIA - MAIN PROGRAM
-# ============================================================
-# This file connects the different parts of ALCHEMIA:
-#
-# 1. Hand tracking using MediaPipe.
-# 2. Gesture recognition using our gesture classifier.
-# 3. Fire image overlay using OpenCV.
-# 4. Visual representation of hand landmarks and boundaries.
-#
-# The current goal is to detect a hand, identify its gesture,
-# and display a Fire image over the live camera feed.
-# ============================================================
-
-
-# ============================================================
 # 1. IMPORTING LIBRARIES AND PROJECT MODULES
 # ============================================================
 
 import cv2
 
-# OpenCV:
-# Used to access and process camera frames.
-# It also allows us to resize images, blend images,
-# draw circles and rectangles, and display text.
-
+# OpenCV: Used to access the camera, display the camera feed,
+# draw circles, draw rectangles, and display text on the frame.
 
 import math
 
-# Python's math module:
-# Provides mathematical functions.
-# It was previously useful for calculating distances
-# between hand landmarks in our gesture classifier.
-
+# Python's math module: Provides mathematical functions.
+# It was useful for calculating distances between landmarks
+# in our gesture classifier.
 
 import mediapipe as mp
 
-# MediaPipe:
-# Used for hand tracking and detecting hand landmarks.
-# We use the alias 'mp' to access MediaPipe features.
-
+# MediaPipe: Used for hand tracking and detecting hand landmarks.
+# We use the alias 'mp' to access MediaPipe features more easily.
 
 from mediapipe.tasks.python.vision import (
     HandLandmarker,
@@ -46,37 +24,27 @@ from mediapipe.tasks.python.vision import (
     RunningMode,
 )
 
-# These MediaPipe components are used to configure
-# and run the hand landmark detection model.
+# These are MediaPipe components used to configure and run
+# the hand landmark detection model.
 #
-# NOTE:
-# Our HandTracker class already handles this configuration,
-# so these imports are not directly needed in this file.
-
+# NOTE: Our HandTracker class already handles these imports
+# internally, so they aren't needed directly in this file.
 
 from mediapipe.tasks.python.core.base_options import BaseOptions
 
-# BaseOptions helps configure the MediaPipe model,
-# including specifying the location of the model file.
+# BaseOptions helps configure the model, including specifying
+# the location of the hand_landmarker.task model file.
 #
-# This is also handled internally by our HandTracker class.
-
+# This is also handled inside our HandTracker class.
 
 from alchemia.gestures.hand_tracker import HandTracker
 
 # Imports our own HandTracker class.
-#
-# This class manages the webcam and uses MediaPipe
-# to detect hand landmarks in every camera frame.
+# This class manages the webcam and asks MediaPipe to detect
+# hand landmarks in each camera frame.
 
 
-from alchemia.gestures.gesture_classifier import (
-    distance,
-    fist,
-    point,
-    claw,
-    peace
-)
+from alchemia.gestures.gesture_classifier import distance, fist, point, claw, peace
 
 # Imports our gesture recognition functions.
 #
@@ -86,589 +54,472 @@ from alchemia.gestures.gesture_classifier import (
 # claw() checks whether the hand forms a claw gesture.
 # peace() checks whether the hand forms a peace gesture.
 
+from alchemia.gestures.gesture_toggle import update_active_element
 
-# ============================================================
-# 2. LOADING THE FIRE IMAGE
-# ============================================================
 
-# Read the Fire image from the assets/images directory.
-#
-# cv2.imread() loads an image into memory.
-# OpenCV represents images using NumPy arrays.
-#
-# The image is stored in the variable fire_image.
-
+# Load the Fire image
 fire_image = cv2.imread("assets/images/fire.jpg")
 
-
-# Check whether the image was loaded successfully.
-#
-# If OpenCV cannot find or read the image,
-# imread() returns None.
-
 if fire_image is None:
-
     print("Error: Fire image could not be loaded!")
-
 else:
-
-    # Resize the Fire image to 800 x 600 pixels.
-    #
-    # cv2.resize() expects dimensions in this order:
-    # (width, height).
-    #
-    # This is an initial resize.
-    # We will also resize it dynamically inside the
-    # camera loop to match the actual camera frame.
-
+    # Resize Fire image to fit the camera frame
     fire_image = cv2.resize(fire_image, (800, 600))
-
     print("Fire image loaded and resized successfully!")
 
 
-# ============================================================
-# 3. INITIALIZING THE HAND TRACKER
-# ============================================================
+active_element = None
 
-# Create an object of our HandTracker class.
+# ============================================================
+# 2. INITIALIZING THE HAND TRACKER
+# ============================================================
 
 tracker = HandTracker()
 
+# Creates an object of the HandTracker class.
+
 # When this object is created, its __init__() method runs.
-#
-# It initializes the MediaPipe hand detector
-# and opens the webcam.
-#
-# We can now use tracker.get_frame() to receive:
-# 1. The current camera frame.
-# 2. The detected hand landmarks.
+# It initializes the MediaPipe hand detector and opens the webcam.
+
+# We can now use tracker.get_frame() to receive camera frames
+# and the detected hand landmarks.
 
 
 # ============================================================
-# 4. MAIN CAMERA LOOP
+# 3. MAIN CAMERA LOOP
 # ============================================================
-
-# This loop continuously processes camera frames.
-#
-# It keeps running until the user presses the 'q' key.
 
 while True:
+    # This loop keeps running continuously until the user
+    # presses the 'q' key.
 
-    # --------------------------------------------------------
-    # 4.1 CAPTURE A CAMERA FRAME AND DETECT HANDS
-    # --------------------------------------------------------
+    # Every iteration processes a new camera frame.
 
     frame, hands = tracker.get_frame()
 
-    # get_frame() returns TWO values:
-    #
-    # frame:
-    # The current image captured by the webcam.
-    #
-    # hands:
-    # The hand landmarks detected by MediaPipe.
-    #
-    # Each new iteration gives us a new camera frame.
+    # get_frame() returns TWO things:
 
+    # 1. frame:
+    #    The current image captured by the webcam.
 
-    # --------------------------------------------------------
-    # 4.2 RESIZE THE FIRE IMAGE TO MATCH THE CAMERA FRAME
-    # --------------------------------------------------------
+    # 2. hands:
+    #    The hand landmarks detected by MediaPipe.
 
-    # Camera resolutions can vary depending on the webcam.
-    #
-    # Instead of assuming that every camera produces
-    # an 800 x 600 frame, we use the actual dimensions
-    # of the current frame.
+    # If no hand is detected, hands will be empty or None,
+    # depending on how our HandTracker returns its result.
 
-    fire_resized = cv2.resize(
-        fire_image,
-        (frame.shape[1], frame.shape[0])
-    )
+    # Resize Fire image to match the current camera frame
+    # Display Fire only when FIRE is the active element.
+    if active_element == "FIRE":
 
-    # frame.shape[1] gives the frame width.
-    # frame.shape[0] gives the frame height.
-    #
-    # cv2.resize() expects (width, height).
+        fire_resized = cv2.resize(
+            fire_image,
+            (frame.shape[1], frame.shape[0])
+        )
 
-
-    # --------------------------------------------------------
-    # 4.3 BLEND THE FIRE IMAGE WITH THE CAMERA FRAME
-    # --------------------------------------------------------
-
-    frame = cv2.addWeighted(
-        frame, 1,
-        fire_resized, 0.5,
-        0
-    )
-
-    # addWeighted() combines two images using weighted values.
-    #
-    # General structure:
-    # cv2.addWeighted(src1, alpha, src2, beta, gamma)
-    #
-    # src1:
-    # The first image (our camera frame).
-    #
-    # alpha = 1:
-    # Weight given to the camera frame.
-    #
-    # src2:
-    # The second image (our Fire image).
-    #
-    # beta = 0.5:
-    # Weight given to the Fire image.
-    #
-    # gamma = 0:
-    # An additional brightness value.
-    #
-    # Both images must have the same dimensions.
-    #
-    # IMPORTANT:
-    # This currently overlays the Fire image over the
-    # ENTIRE camera frame.
-    #
-    # Later, we will position it inside the square
-    # surrounding the detected hand.
-
+        frame = cv2.addWeighted(
+            frame, 1,
+            fire_resized, 0.5,
+            0
+        )
 
     # ========================================================
-    # 5. HAND DETECTION AND GESTURE PROCESSING
+    # 3.1 CHECK WHETHER A HAND IS DETECTED
     # ========================================================
-
-    # Check whether MediaPipe detected a hand.
-    #
-    # If hands contains detected landmarks,
-    # the code inside this condition will execute.
 
     if hands:
+        # Python checks whether 'hands' contains detected hands.
 
-        # Loop through every detected hand.
-        #
-        # Each hand contains 21 landmarks.
+        # If a hand is detected, the code inside this block runs.
+        # Otherwise, Python skips this block.
 
         for hand in hands:
+            # Loops through every detected hand.
 
-            # ------------------------------------------------
-            # 5.1 GESTURE CLASSIFICATION
-            # ------------------------------------------------
+            # Each 'hand' contains 21 landmarks.
+            # Each landmark has normalized x, y and z coordinates.
 
-            # Check which gesture the detected hand represents.
-            #
-            # Each function returns True if its gesture
-            # conditions are satisfied.
+            # =================================================
+            # 3.2 GESTURE CLASSIFICATION
+            # =================================================
 
+            
             if fist(hand):
-
+                detected_gesture = "FIST"
                 gesture = "RESET"
                 color = (125, 125, 125)
 
             elif point(hand):
-
+                detected_gesture = "POINT"
                 gesture = "AIR"
                 color = (0, 255, 0)
 
             elif peace(hand):
-
+                detected_gesture = "PEACE"
                 gesture = "WATER"
                 color = (255, 0, 0)
 
             elif claw(hand):
-
+                detected_gesture = "CLAW"
                 gesture = "FIRE"
                 color = (0, 0, 255)
 
             else:
-
+                detected_gesture = "UNKNOWN"
                 gesture = "UNKNOWN"
                 color = (0, 0, 0)
 
-            # The first matching condition determines
-            # the gesture assigned to the hand.
-            #
-            # gesture stores the detected gesture name.
-            # color stores the colour used to represent it.
-            #
-            # OpenCV uses BGR colour format:
-            # B = Blue
-            # G = Green
-            # R = Red
 
-
-            # ------------------------------------------------
-            # 5.2 DISPLAY THE GESTURE NAME
-            # ------------------------------------------------
-
-            cv2.putText(
-                frame,
-                gesture,
-                (10, 30),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                1.0,
-                color,
-                2
+            # Update the currently active element.
+            active_element = update_active_element(
+                active_element,
+                detected_gesture
             )
 
-            # putText() draws text on an image.
-            #
+
+            # Each function checks whether the detected hand
+            # matches a particular gesture.
+
+            # The first matching condition determines the gesture.
+
+            # gesture stores the name of the detected gesture.
+            # color stores the colour used to display that gesture.
+
+            # OpenCV uses BGR colour format:
+            # B = Blue, G = Green, R = Red.
+
+            # =================================================
+            # 3.3 DISPLAY THE GESTURE NAME
+            # =================================================
+
+            cv2.putText(
+                frame, gesture, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, 2
+            )
+
+            # putText() draws text on the camera frame.
+
             # frame:
-            # The image on which we want to display text.
-            #
+            # The image on which the text will be displayed.
+
             # gesture:
             # The text we want to display.
-            #
+
             # (10, 30):
-            # Position of the text.
+            # The position of the text.
             # x = 10 pixels from the left.
             # y = 30 pixels from the top.
-            #
+
             # FONT_HERSHEY_SIMPLEX:
-            # Font style.
-            #
+            # The font style.
+
             # 1.0:
-            # Font scale (size).
-            #
+            # Font size.
+
             # color:
-            # Colour of the text.
-            #
+            # Text colour.
+
             # 2:
             # Thickness of the text.
 
-
-            # ------------------------------------------------
-            # 5.3 COLLECT ALL 21 LANDMARK COORDINATES
-            # ------------------------------------------------
-
-            # Create an empty list to store landmark positions.
-            #
-            # Each landmark will be represented as:
-            # (x_coordinate, y_coordinate)
+            # =================================================
+            # 3.4 COLLECT ALL 21 LANDMARK COORDINATES
+            # =================================================
 
             points = []
 
-            # Loop through all 21 landmarks of the detected hand.
+            # Creates an empty list.
+            #
+            # We will store the pixel coordinates of all
+            # 21 detected landmarks inside this list.
+            #
+            # Each entry will look like:
+            # (x_coordinate, y_coordinate)
 
             for landmark in hand:
-
-                # MediaPipe provides NORMALIZED coordinates.
-                #
-                # Normalized coordinates generally range
-                # from 0.0 to 1.0.
-                #
-                # To convert them into pixel coordinates,
-                # multiply them by the camera frame dimensions.
+                # Goes through each of the 21 landmarks.
 
                 x = int(landmark.x * frame.shape[1])
 
-                # landmark.x:
-                # Normalized horizontal position.
+                # landmark.x is a NORMALIZED x-coordinate.
                 #
-                # frame.shape[1]:
-                # Width of the camera frame in pixels.
+                # Its value is generally between 0 and 1.
                 #
-                # int():
-                # Converts the result into an integer because
-                # OpenCV drawing functions use integer positions.
-
+                # frame.shape[1] gives us the frame width
+                # in pixels.
+                #
+                # Multiplying them converts the normalized
+                # coordinate into an actual pixel coordinate.
+                #
+                # int() converts the result into an integer
+                # because OpenCV drawing functions use pixel
+                # positions represented by integers.
 
                 y = int(landmark.y * frame.shape[0])
 
-                # landmark.y:
-                # Normalized vertical position.
+                # landmark.y is a NORMALIZED y-coordinate.
                 #
-                # frame.shape[0]:
-                # Height of the camera frame in pixels.
+                # frame.shape[0] gives us the frame height
+                # in pixels.
+                #
+                # Multiplying them converts the normalized
+                # coordinate into a pixel coordinate.
                 #
                 # Remember:
                 # In an image, the y-coordinate increases
                 # as we move DOWN the screen.
 
-
-                # Store both coordinates together as a tuple.
-                #
-                # Example:
-                # (100, 150)
-
                 points.append((x, y))
 
-            # After this loop, points contains the pixel
-            # coordinates of all 21 landmarks.
+                # Stores the x and y coordinates together
+                # as a tuple inside our points list.
+                #
+                # Example:
+                # points = [(100, 150), (120, 180), ...]
+                #
+                # After the loop finishes, the list contains
+                # the pixel coordinates of all 21 landmarks.
 
-
-            # ------------------------------------------------
-            # 5.4 SEPARATE X AND Y COORDINATES
-            # ------------------------------------------------
-
-            # Extract the x-coordinate from every tuple.
-            #
-            # point[0] means the first value of a tuple.
+            # =================================================
+            # 3.5 SEPARATE X AND Y COORDINATES
+            # =================================================
 
             x_coords = [point[0] for point in points]
 
+            # Extracts ONLY the x-coordinate from every
+            # (x, y) pair inside the points list.
+            #
+            # point[0] means the FIRST value of the tuple.
+            #
             # Example:
             # points = [(100, 150), (120, 180), (140, 200)]
             #
             # x_coords = [100, 120, 140]
 
-
-            # Extract the y-coordinate from every tuple.
-            #
-            # point[1] means the second value of a tuple.
-
             y_coords = [point[1] for point in points]
 
+            # Extracts ONLY the y-coordinate from every
+            # (x, y) pair.
+            #
+            # point[1] means the SECOND value of the tuple.
+            #
             # Example:
             # y_coords = [150, 180, 200]
 
-
-            # ------------------------------------------------
-            # 5.5 FIND THE FOUR EXTREME BOUNDARIES
-            # ------------------------------------------------
-
-            # Find the smallest x-coordinate.
-            # This represents the LEFTMOST landmark.
+            # =================================================
+            # 3.6 FIND THE FOUR EXTREME BOUNDARIES
+            # =================================================
 
             min_x = min(x_coords)
 
-
-            # Find the largest x-coordinate.
-            # This represents the RIGHTMOST landmark.
+            # Finds the smallest x-coordinate.
+            # This represents the LEFTMOST landmark.
 
             max_x = max(x_coords)
 
-
-            # Find the smallest y-coordinate.
-            # This represents the TOPMOST landmark.
+            # Finds the largest x-coordinate.
+            # This represents the RIGHTMOST landmark.
 
             min_y = min(y_coords)
 
-
-            # Find the largest y-coordinate.
-            # This represents the BOTTOMMOST landmark.
+            # Finds the smallest y-coordinate.
+            # This represents the TOPMOST landmark.
 
             max_y = max(y_coords)
 
-            # Together, these four values describe
-            # the rectangular boundary around the hand.
+            # Finds the largest y-coordinate.
+            # This represents the BOTTOMMOST landmark.
 
+            # Together, these four values describe the
+            # rectangular boundary around the detected hand.
 
-            # ------------------------------------------------
-            # 5.6 CALCULATE THE WIDTH AND HEIGHT
-            # ------------------------------------------------
-
-            # Horizontal distance between the leftmost
-            # and rightmost landmarks.
+            # =================================================
+            # 3.7 CALCULATE THE WIDTH AND HEIGHT
+            # =================================================
 
             width = max_x - min_x
 
-
-            # Vertical distance between the topmost
-            # and bottommost landmarks.
+            # Calculates the horizontal distance between
+            # the leftmost and rightmost landmarks.
 
             height = max_y - min_y
 
+            # Calculates the vertical distance between
+            # the topmost and bottommost landmarks.
 
-            # ------------------------------------------------
-            # 5.7 CALCULATE THE SQUARE SIDE LENGTH
-            # ------------------------------------------------
-
-            # We want a SQUARE rather than a rectangle.
-            #
-            # A square has equal width and height.
-            #
-            # max() chooses whichever dimension is larger.
+            # =================================================
+            # 3.8 CALCULATE THE SQUARE SIDE LENGTH
+            # =================================================
 
             side = max(width, height)
 
+            # We want a SQUARE, not a rectangle.
+            #
+            # A square must have equal width and height.
+            #
+            # max() chooses whichever dimension is larger.
+            #
             # Example:
             # width = 180 pixels
             # height = 240 pixels
             #
             # side = 240 pixels
             #
-            # This makes the square large enough to contain
-            # the entire rectangular hand boundary.
+            # This ensures that the square is large enough
+            # to contain the entire rectangular hand boundary.
 
-
-            # ------------------------------------------------
-            # 5.8 FIND THE CENTRE OF THE HAND
-            # ------------------------------------------------
-
-            # Calculate the horizontal centre of the hand boundary.
+            # =================================================
+            # 3.9 FIND THE CENTRE OF THE HAND
+            # =================================================
 
             center_x = (min_x + max_x) // 2
 
-            # // is floor division.
-            # It gives us an integer result.
-
-
-            # Calculate the vertical centre of the hand boundary.
+            # Calculates the horizontal centre of the
+            # rectangular boundary.
+            #
+            # // performs floor division and gives an integer.
 
             center_y = (min_y + max_y) // 2
 
+            # Calculates the vertical centre of the
+            # rectangular boundary.
 
-            # ------------------------------------------------
-            # 5.9 CALCULATE THE TOP-LEFT CORNER OF THE SQUARE
-            # ------------------------------------------------
-
-            # Find half the side length of the square.
+            # =================================================
+            # 3.10 CALCULATE THE TOP-LEFT CORNER OF THE SQUARE
+            # =================================================
 
             half_side = side // 2
 
-            # We know the centre and the side length.
-            # We use half_side to calculate the top-left corner.
-
-
-            # Move half the square's width to the left
-            # from its centre.
+            # Finds half the length of the square.
+            #
+            # We need this because we are positioning
+            # the square using its centre.
 
             square_x = center_x - half_side
 
-
-            # Move half the square's height upwards
+            # Calculates the x-coordinate of the square's
+            # TOP-LEFT corner.
+            #
+            # We move half the square's width to the left
             # from its centre.
 
             square_y = center_y - half_side
 
-            # square_x and square_y together represent
-            # the top-left position of our square.
-
-
-            # ------------------------------------------------
-            # 5.10 DRAW THE SQUARE AROUND THE HAND
-            # ------------------------------------------------
-
-            # Add extra space around the hand boundary.
+            # Calculates the y-coordinate of the square's
+            # TOP-LEFT corner.
             #
-            # Padding means additional space between the hand
-            # and the square's border.
+            # We move half the square's height upwards
+            # from its centre.
+
+            # =================================================
+            # 3.11 DRAW THE SQUARE AROUND THE HAND
+            # =================================================
 
             padding = 15
 
             cv2.rectangle(
                 frame,
-
-                # Top-left corner, expanded using padding.
                 (square_x - padding, square_y - padding),
-
-                # Bottom-right corner, also expanded using padding.
                 (square_x + side + padding, square_y + side + padding),
-
-                (0, 255, 255),  # Yellow colour in BGR format.
-
-                2  # Thickness of the square's border.
+                (0, 255, 255),
+                2,
             )
 
-            # rectangle() draws a rectangle on the camera frame.
+            # rectangle() draws a rectangle on our camera frame.
             #
-            # Since the original width and height are equal,
-            # adding the same padding to all sides preserves
-            # the square shape.
+            # Since we use the SAME value for width and height,
+            # the rectangle becomes a square.
             #
-            # The square follows the hand because its position
-            # is recalculated for every camera frame.
-
-
-            # ------------------------------------------------
-            # 5.11 DRAW THE 21 LANDMARK DOTS
-            # ------------------------------------------------
-
-            # Loop through the stored pixel coordinates.
+            # frame:
+            # The camera image on which we draw.
             #
-            # Each iteration gives us one x and y coordinate.
+            # (square_x, square_y):
+            # The TOP-LEFT corner of the square.
+            #
+            # (square_x + side, square_y + side):
+            # The BOTTOM-RIGHT corner of the square.
+            #
+            # (0, 255, 255):
+            # The square's colour in BGR format.
+            # This gives us YELLOW.
+            #
+            # 2:
+            # Thickness of the square's border in pixels.
+
+            # =================================================
+            # 3.12 DRAW THE 21 LANDMARK DOTS
+            # =================================================
 
             for x, y in points:
 
-                cv2.circle(
-                    frame,
-                    (x, y),
-                    5,
-                    color,
-                    -1
-                )
+                cv2.circle(frame, (x, y), 5, color, -1)
 
-                # circle() draws a circle at a given position.
+                # circle() draws a circle at each landmark.
                 #
                 # frame:
                 # The camera image on which we draw.
                 #
                 # (x, y):
-                # Pixel position of the landmark.
+                # The pixel position of the landmark.
                 #
                 # 5:
                 # Radius of the circle in pixels.
                 #
                 # color:
-                # Colour depends on the detected gesture.
+                # The colour depends on the detected gesture.
                 #
                 # -1:
                 # Fills the circle completely.
                 #
-                # This loop runs once for every landmark.
+                # This loop runs once for every stored landmark.
                 # Therefore, we draw 21 dots for each detected hand.
 
-
     # ========================================================
-    # 6. DISPLAY THE PROCESSED CAMERA FRAME
+    # 3.13 DISPLAY THE CAMERA FRAME
     # ========================================================
 
     cv2.imshow("Hand Tracking", frame)
 
-    # imshow() displays the processed camera frame
-    # in a window named "Hand Tracking".
+    # Displays the processed camera frame in a window
+    # named "Hand Tracking".
     #
-    # At this stage, the frame can contain:
-    #
-    # - The live camera feed.
-    # - The Fire image overlay.
-    # - The detected gesture name (when a hand is detected).
-    # - The square surrounding the hand.
-    # - The 21 hand landmark dots.
-
+    # The frame now contains:
+    # - The camera feed.
+    # - The detected gesture name.
+    # - The square around the hand.
+    # - The 21 landmark dots.
 
     # ========================================================
-    # 7. CHECK WHETHER THE USER WANTS TO EXIT
+    # 3.14 CHECK WHETHER THE USER WANTS TO EXIT
     # ========================================================
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
-
         break
 
-    # waitKey(1):
-    # Waits briefly for a keyboard input.
+    # waitKey(1) waits briefly for a keyboard input.
     #
-    # & 0xFF:
-    # Extracts the relevant 8-bit keyboard value.
+    # & 0xFF extracts the relevant 8-bit keyboard value.
     #
-    # ord("q"):
-    # Returns the numerical keyboard code for 'q'.
+    # ord("q") gives us the numerical keyboard code for 'q'.
     #
     # If the user presses 'q', break stops the while loop.
     # Otherwise, the camera loop continues.
 
 
 # ============================================================
-# 8. CLEANUP
+# 4. CLEANUP
 # ============================================================
-
-# Release the resources used by the HandTracker.
 
 tracker.close()
 
-# close() releases the webcam and closes the MediaPipe detector.
+# Calls the close() method of our HandTracker object.
 #
-# This is important because the webcam should not remain
-# occupied after the program has finished.
+# This releases the webcam and closes the MediaPipe detector.
+# Releasing the camera is important so other applications
+# can use it afterwards.
 
-
-# Close all OpenCV windows.
 
 cv2.destroyAllWindows()
 
-# This closes the windows created by OpenCV
-# after the camera loop has ended.
-
-
-# ============================================================
-# END OF ALCHEMIA MAIN PROGRAM
-# ============================================================
+# Closes all OpenCV windows created by this program.
+# This prevents the camera window from remaining open
+# after the program has finished.
