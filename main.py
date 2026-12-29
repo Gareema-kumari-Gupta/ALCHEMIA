@@ -104,6 +104,15 @@ while True:
     # If no hand is detected, hands will be empty or None,
     # depending on how our HandTracker returns its result.
 
+    # Resize Fire image to match the current camera frame
+    fire_resized = cv2.resize(
+        fire_image,
+        (frame.shape[1], frame.shape[0])
+    )
+
+    # Blend the Fire image with the camera frame
+    frame = cv2.addWeighted(frame, 1, fire_resized, 0.5, 0)
+
     # ========================================================
     # 3.1 CHECK WHETHER A HAND IS DETECTED
     # ========================================================
@@ -454,10 +463,6 @@ while True:
     # - The detected gesture name.
     # - The square around the hand.
     # - The 21 landmark dots.
-
-
-    cv2.imshow("Fire Image", fire_image)
-
 
     # ========================================================
     # 3.14 CHECK WHETHER THE USER WANTS TO EXIT
