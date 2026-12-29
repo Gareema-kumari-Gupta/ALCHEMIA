@@ -44,14 +44,14 @@ from alchemia.gestures.hand_tracker import HandTracker
 # hand landmarks in each camera frame.
 
 
-from alchemia.gestures.gesture_classifier import distance, fist, point, open_palm, peace
+from alchemia.gestures.gesture_classifier import distance, fist, point, L_sign, peace
 
 # Imports our gesture recognition functions.
 #
 # distance() calculates the distance between two landmarks.
 # fist() checks whether the hand forms a fist.
 # point() checks whether the index finger is pointing.
-# open_palm() checks whether the hand forms a open_palm gesture.
+# L_sign() checks whether the hand forms a L_sign gesture.
 # peace() checks whether the hand forms a peace gesture.
 
 from alchemia.gestures.gesture_toggle import update_active_element
@@ -63,7 +63,6 @@ if fire_image is None:
     print("Error: Fire image could not be loaded!")
 else:
     # Resize Fire image to fit the camera frame
-    fire_image = cv2.resize(fire_image, (800, 600))
     print("Fire image loaded and resized successfully!")
 
 
@@ -108,12 +107,7 @@ while True:
     # depending on how our HandTracker returns its result.
 
     # Resize Fire image to match the current camera frame
-    # Display Fire only when FIRE is the active element.
-    if active_element == "FIRE":
-
-        fire_resized = cv2.resize(fire_image, (frame.shape[1], frame.shape[0]))
-
-        frame = cv2.addWeighted(frame, 1, fire_resized, 0.5, 0)
+    # Display Fire only when FIRE is the active element.a
 
     # ========================================================
     # 3.1 CHECK WHETHER A HAND IS DETECTED
@@ -135,38 +129,36 @@ while True:
             # 3.2 GESTURE CLASSIFICATION
             # =================================================
 
-            for hand in hands:
+            if fist(hand):
+                detected_gesture = "FIST"
+                gesture = "RESET"
+                color = (125, 125, 125)
 
-                if fist(hand):
-                    detected_gesture = "FIST"
-                    gesture = "RESET"
-                    color = (125, 125, 125)
+            elif point(hand):
+                detected_gesture = "POINT"
+                gesture = "AIR"
+                color = (0, 255, 0)
 
-                elif point(hand):
-                    detected_gesture = "POINT"
-                    gesture = "AIR"
-                    color = (0, 255, 0)
+            elif peace(hand):
+                detected_gesture = "PEACE"
+                gesture = "WATER"
+                color = (255, 0, 0)
 
-                elif peace(hand):
-                    detected_gesture = "PEACE"
-                    gesture = "WATER"
-                    color = (255, 0, 0)
+            elif L_sign(hand):
+                detected_gesture = "L_sign"
+                gesture = "FIRE"
+                color = (0, 0, 255)
 
-                elif open_palm(hand):
-                    detected_gesture = "open_palm"
-                    gesture = "FIRE"
-                    color = (0, 0, 255)
-
-                else:
-                    detected_gesture = "UNKNOWN"
-                    gesture = "UNKNOWN"
-                    color = (0, 0, 0)
+            else:
+                detected_gesture = "UNKNOWN"
+                gesture = "UNKNOWN"
+                color = (0, 0, 0)
 
                 # Update the active element AFTER detecting the gesture.
-                active_element = update_active_element(active_element, detected_gesture)
+            active_element = update_active_element(active_element, detected_gesture)
 
-                # Temporary debugging output.
-                print("Detected:", detected_gesture, "| Active:", active_element)
+            # Temporary debugging output.
+            print("Detected:", detected_gesture, "| Active:", active_element)
 
             # Each function checks whether the detected hand
             # matches a particular gesture.
@@ -322,6 +314,48 @@ while True:
 
             # Together, these four values describe the
             # rectangular boundary around the detected hand.
+
+            box_width = max_x - min_x
+            box_height = max_y - min_y
+
+            print("Hand box:", box_width, "x", box_height)
+
+            center_x = (min_x + max_x) // 2
+            center_y = (min_y + max_y) // 2
+
+            print("Hand center:", center_x, center_y)
+
+            fire_width = int(box_width * 1.5)
+            fire_height = int(box_height * 1.5)
+
+            print("Fire dimensions:", fire_width, "x", fire_height)
+
+            fire_x = center_x - fire_width // 2
+            fire_y = center_y - fire_height // 2
+
+            print("Fire position:", fire_x, fire_y)
+
+            if active_element == "FIRE":
+
+                fire_resized = cv2.resize(fire_image, (fire_width, fire_height))
+
+                # Keep Fire inside the camera frame
+                x1 = max(0, fire_x)
+                y1 = max(0, fire_y)
+
+                x2 = min(frame.shape[1], fire_x + fire_width)
+                y2 = min(frame.shape[0], fire_y + fire_height)
+
+                # Calculate which part of the Fire image is visible
+                fire_x1 = x1 - fire_x
+                fire_y1 = y1 - fire_y
+
+                fire_x2 = fire_x1 + (x2 - x1)
+                fire_y2 = fire_y1 + (y2 - y1)
+
+                # Place the visible portion of Fire inside the camera frame
+                if x1 < x2 and y1 < y2:
+                    frame[y1:y2, x1:x2] = fire_resized[fire_y1:fire_y2, fire_x1:fire_x2]
 
             # =================================================
             # 3.7 CALCULATE THE WIDTH AND HEIGHT
