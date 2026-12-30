@@ -67,10 +67,12 @@ def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size):
         )
 
 
-def draw_selected_element(frame, element, center, sprite_size):
-    """Draw one selected element at four times the normal fixed size."""
-    width = sprite_size[0] * SELECTED_ELEMENT_SCALE
-    height = sprite_size[1] * SELECTED_ELEMENT_SCALE
+def draw_selected_element(frame, element, center, sprite_size, frame_index):
+    """Draw the selected image enlarged with a smooth breathing pulse."""
+    # A sine wave makes the image repeatedly grow and shrink without jumps.
+    pulse = 1.0 + 0.12 * math.sin(frame_index * 0.1)
+    width = int(sprite_size[0] * SELECTED_ELEMENT_SCALE * pulse)
+    height = int(sprite_size[1] * SELECTED_ELEMENT_SCALE * pulse)
     element.draw(frame, center[0] - width // 2, center[1] - height // 2, width, height)
 
 
@@ -96,7 +98,7 @@ def run():
             if frame is None:
                 break
 
-            elements["FIRE"].animation_frame += 1
+            pulse_frame = orbit_frame
             if hands:
                 for hand in hands:
                     gesture = classify_gesture(hand)
@@ -119,7 +121,14 @@ def run():
                         draw_orbit(frame, element_list, center, hand_size, orbit_frame, sprite_size)
                         orbit_frame += 1
                     elif active_element in elements:
-                        draw_selected_element(frame, elements[active_element], center, sprite_size)
+                        draw_selected_element(
+                            frame,
+                            elements[active_element],
+                            center,
+                            sprite_size,
+                            pulse_frame,
+                        )
+                        orbit_frame += 1
 
             # Show the processed camera feed and exit when Q is pressed.
             cv2.imshow("Hand Tracking", frame)
