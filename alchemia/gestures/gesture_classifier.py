@@ -16,7 +16,6 @@ def fist(hand):
         thumb_curled and index_curled and middle_curled and ring_curled and pinky_curled
     )
 
-
 def point(hand):
     thumb_curled = distance(hand[3], hand[11]) < 0.10
     index_curled = not (distance(hand[8], hand[5]) < 0.10)
