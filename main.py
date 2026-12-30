@@ -3,6 +3,7 @@
 # ============================================================
 
 import cv2
+import math
 
 # OpenCV: Used to access the camera, display the camera feed,
 # draw circles, draw rectangles, and display text on the frame.
@@ -36,6 +37,8 @@ air = Air("assets/images/air.png")
 fire_image = fire.image
 
 active_element = None
+show_element_orbit = False
+orbit_frame = 0
 
 # ============================================================
 # 2. INITIALIZING THE HAND TRACKER
@@ -126,6 +129,11 @@ while True:
 
                 # Update the active element AFTER detecting the gesture.
             active_element = update_active_element(active_element, detected_gesture)
+
+            if detected_gesture == "FIST":
+                show_element_orbit = True
+            elif detected_gesture in ("POINT", "PEACE", "open_palm"):
+                show_element_orbit = False
 
             # Each function checks whether the detected hand
             # matches a particular gesture.
@@ -300,7 +308,37 @@ while True:
                 box_width, box_height, center_x, center_y
             )
 
-            if active_element == "FIRE":
+            # Define the hand-box dimensions before drawing the orbit.
+            side = max(box_width, box_height)
+            padding = 15
+
+            if show_element_orbit:
+                # Keep the orbit within the hand-tracking box.
+                orbit_radius = max(12, int((side + padding * 2) * 0.34))
+                orbit_radius = min(orbit_radius, max(12, side // 2 + padding - 12))
+                cv2.circle(frame, (center_x, center_y), orbit_radius, (255, 255, 255), 2)
+
+                orbit_items = (
+                    (fire, fire_width, fire_height),
+                    (water, water_width, water_height),
+                    (air, air_width, air_height),
+                )
+                for item_index, (element, image_width, image_height) in enumerate(orbit_items):
+                    angle = orbit_frame * 0.045 + item_index * (2 * math.pi / 3)
+                    item_center_x = center_x + int(math.cos(angle) * orbit_radius)
+                    item_center_y = center_y + int(math.sin(angle) * orbit_radius)
+                    # Smaller sprites fit neatly on the circumference.
+                    sprite_width = max(24, min(image_width // 2, side // 3))
+                    sprite_height = max(24, min(image_height // 2, side // 3))
+                    element.draw(
+                        frame,
+                        item_center_x - sprite_width // 2,
+                        item_center_y - sprite_height // 2,
+                        sprite_width,
+                        sprite_height,
+                    )
+                orbit_frame += 1
+            elif active_element == "FIRE":
 
                 fire_resized = fire.resize(fire_width, fire_height)
 
