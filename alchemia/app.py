@@ -13,6 +13,7 @@ from alchemia.gestures.gesture_toggle import update_active_element
 from alchemia.gestures.hand_tracker import HandTracker
 from alchemia.visuals.air import Air
 from alchemia.visuals.fire import Fire
+from alchemia.visuals.transition import ElementTransition, orbit_pose
 from alchemia.visuals.water import Water
 
 
@@ -49,7 +50,7 @@ def hand_center_and_size(hand, frame):
     return center, size
 
 
-def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size):
+def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size, opacity=1.0):
     """Draw the three base-size element images orbiting the hand center."""
     # The orbit tracks the hand box while its image sizes stay independent of
     # hand scale. Three equal angle offsets space the sprites evenly.
@@ -64,6 +65,7 @@ def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size):
             y - sprite_size[1] // 2,
             sprite_size[0],
             sprite_size[1],
+            opacity,
         )
 
 
@@ -74,6 +76,14 @@ def draw_selected_element(frame, element, center, sprite_size, frame_index):
     width = int(sprite_size[0] * SELECTED_ELEMENT_SCALE * pulse)
     height = int(sprite_size[1] * SELECTED_ELEMENT_SCALE * pulse)
     element.draw(frame, center[0] - width // 2, center[1] - height // 2, width, height)
+
+
+def draw_transition_pose(frame, element, center, size, opacity=1.0):
+    """Draw an element at a center/size returned by ElementTransition."""
+    element.draw(
+        frame, center[0] - size[0] // 2, center[1] - size[1] // 2,
+        size[0], size[1], opacity,
+    )
 
 
 def run():
@@ -89,6 +99,9 @@ def run():
     active_element = None
     show_orbit = False
     orbit_frame = 0
+    transition = None
+    transition_element = None
+    transition_direction = None
 
     try:
         while True:
@@ -102,6 +115,8 @@ def run():
             if hands:
                 for hand in hands:
                     gesture = classify_gesture(hand)
+                    was_orbiting = show_orbit
+                    previous_element = active_element
                     active_element = update_active_element(active_element, gesture)
 
                     # Reset shows all base-size orbit sprites. Element poses
@@ -117,17 +132,94 @@ def run():
                         max(36, int(frame.shape[0] * ELEMENT_SIZE_FRACTION)),
                     )
 
+                    if gesture == "FIST":
+                        if previous_element in elements and not was_orbiting:
+                            # Animate the selected sprite back into its orbit
+                            # slot while the two unselected sprites fade in.
+                            element_index = {"FIRE": 0, "WATER": 1, "AIR": 2}[previous_element]
+                            angle = orbit_frame * ORBIT_SPEED + element_index * (2 * math.pi / 3)
+                            orbit_radius = max(12, hand_size // 2 + 11)
+                            target_center, _ = orbit_pose(
+                                center, orbit_radius, angle, sprite_size
+                            )
+                            start_size = (
+                                sprite_size[0] * SELECTED_ELEMENT_SCALE,
+                                sprite_size[1] * SELECTED_ELEMENT_SCALE,
+                            )
+                            transition = ElementTransition(
+                                center, start_size, target_center, sprite_size
+                            )
+                            transition_element = previous_element
+                            transition_direction = "to_orbit"
+                    elif was_orbiting and gesture in ("POINT", "PEACE", "open_palm"):
+                        # Start the selected element at its current point on
+                        # the orbit, then move/scale it toward the selected pose.
+                        element_index = {"FIRE": 0, "WATER": 1, "AIR": 2}[active_element]
+                        angle = orbit_frame * ORBIT_SPEED + element_index * (2 * math.pi / 3)
+                        orbit_radius = max(12, hand_size // 2 + 11)
+                        start_center, start_size = orbit_pose(
+                            center, orbit_radius, angle, sprite_size
+                        )
+                        target_size = (
+                            sprite_size[0] * SELECTED_ELEMENT_SCALE,
+                            sprite_size[1] * SELECTED_ELEMENT_SCALE,
+                        )
+                        transition = ElementTransition(
+                            start_center, start_size, center, target_size
+                        )
+                        transition_element = active_element
+                        transition_direction = "to_selected"
+
                     if show_orbit:
-                        draw_orbit(frame, element_list, center, hand_size, orbit_frame, sprite_size)
+                        if transition is not None and transition_direction == "to_orbit" and not transition.finished:
+                            pose_center, pose_size, progress = transition.next_pose()
+                            for key, element in elements.items():
+                                if key == transition_element:
+                                    draw_transition_pose(frame, element, pose_center, pose_size)
+                                else:
+                                    index = {"FIRE": 0, "WATER": 1, "AIR": 2}[key]
+                                    angle = orbit_frame * ORBIT_SPEED + index * (2 * math.pi / 3)
+                                    radius = max(12, hand_size // 2 + 11)
+                                    orbit_center, _ = orbit_pose(center, radius, angle, sprite_size)
+                                    element.draw(
+                                        frame,
+                                        orbit_center[0] - sprite_size[0] // 2,
+                                        orbit_center[1] - sprite_size[1] // 2,
+                                        sprite_size[0], sprite_size[1], progress,
+                                    )
+                        else:
+                            transition = None
+                            draw_orbit(frame, element_list, center, hand_size, orbit_frame, sprite_size)
                         orbit_frame += 1
                     elif active_element in elements:
-                        draw_selected_element(
-                            frame,
-                            elements[active_element],
-                            center,
-                            sprite_size,
-                            pulse_frame,
-                        )
+                        if transition is not None and not transition.finished:
+                            pose_center, pose_size, progress = transition.next_pose()
+                            draw_transition_pose(
+                                frame, elements[active_element], pose_center, pose_size
+                            )
+                            # Remaining orbit images fade away as the chosen
+                            # element expands into its active position.
+                            for index, element in enumerate(element_list):
+                                if element is elements[active_element]:
+                                    continue
+                                angle = orbit_frame * ORBIT_SPEED + index * (2 * math.pi / 3)
+                                radius = max(12, hand_size // 2 + 11)
+                                orbit_center, _ = orbit_pose(center, radius, angle, sprite_size)
+                                element.draw(
+                                    frame,
+                                    orbit_center[0] - sprite_size[0] // 2,
+                                    orbit_center[1] - sprite_size[1] // 2,
+                                    sprite_size[0], sprite_size[1], 1.0 - progress,
+                                )
+                        else:
+                            transition = None
+                            draw_selected_element(
+                                frame,
+                                elements[active_element],
+                                center,
+                                sprite_size,
+                                pulse_frame,
+                            )
                         orbit_frame += 1
 
             # Show the processed camera feed and exit when Q is pressed.

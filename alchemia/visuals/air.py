@@ -45,7 +45,7 @@ class Air:
         return cv2.resize(self.image, (width, height))
 
     
-    def draw(self, frame, x, y, width, height):
+    def draw(self, frame, x, y, width, height, opacity=1.0):
 
         # Resize Air to the required dimensions.
         air_resized = self.resize(width, height)
@@ -76,7 +76,7 @@ class Air:
         air_alpha = air_crop[:, :, 3]
 
         # Convert transparency from 0–255 to 0–1.
-        alpha = air_alpha.astype(float) / 255.0
+        alpha = air_alpha.astype(float) / 255.0 * max(0.0, min(1.0, opacity))
 
         # Prepare transparency for all three colour channels.
         alpha = alpha[:, :, None]

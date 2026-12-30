@@ -58,7 +58,7 @@ class Fire:
         # Resize the original Fire image.
         return cv2.resize(self.image, (width, height))
 
-    def draw(self, frame, x, y, width, height):
+    def draw(self, frame, x, y, width, height, opacity=1.0):
 
         # Resize Fire to the required dimensions.
         fire_resized = self.resize(width, height)
@@ -89,7 +89,7 @@ class Fire:
         fire_alpha = fire_crop[:, :, 3]
 
         # Convert transparency from 0–255 to 0–1.
-        alpha = fire_alpha.astype(float) / 255.0
+        alpha = fire_alpha.astype(float) / 255.0 * max(0.0, min(1.0, opacity))
 
         # Prepare transparency for blending all three colour channels.
         alpha = alpha[:, :, None]

@@ -46,7 +46,7 @@ class Water:
         return cv2.resize(self.image, (width, height))
 
     
-    def draw(self, frame, x, y, width, height):
+    def draw(self, frame, x, y, width, height, opacity=1.0):
 
         # Resize Water to the required dimensions.
         water_resized = self.resize(width, height)
@@ -77,7 +77,7 @@ class Water:
         water_alpha = water_crop[:, :, 3]
 
         # Convert transparency from 0–255 to 0–1.
-        alpha = water_alpha.astype(float) / 255.0
+        alpha = water_alpha.astype(float) / 255.0 * max(0.0, min(1.0, opacity))
 
         # Prepare transparency for blending all three colour channels.
         alpha = alpha[:, :, None]
