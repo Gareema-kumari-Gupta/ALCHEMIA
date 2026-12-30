@@ -1,0 +1,131 @@
+"""Coordinate camera input, gesture selection, and element rendering.
+
+The entry point stays in ``main.py``; this module owns the application loop
+so camera, gesture, and drawing code do not get mixed into that entry point.
+"""
+
+import math
+
+import cv2
+
+from alchemia.gestures.gesture_classifier import fist, open_palm, peace, point
+from alchemia.gestures.gesture_toggle import update_active_element
+from alchemia.gestures.hand_tracker import HandTracker
+from alchemia.visuals.air import Air
+from alchemia.visuals.fire import Fire
+from alchemia.visuals.water import Water
+
+
+# Keep all configurable display sizing in one place. The selected element is
+# four times this base size; reset/orbit sprites use the base size.
+ELEMENT_SIZE_FRACTION = 0.20
+SELECTED_ELEMENT_SCALE = 4
+ORBIT_SPEED = 0.045
+
+
+def classify_gesture(hand):
+    """Return the internal gesture key for a detected 21-point hand."""
+    # Check fist first because it is the reset gesture; then map each pose to
+    # the element it selects. The fallback preserves the current selection.
+    if fist(hand):
+        return "FIST"
+    if point(hand):
+        return "POINT"
+    if peace(hand):
+        return "PEACE"
+    if open_palm(hand):
+        return "open_palm"
+    return "UNKNOWN"
+
+
+def hand_center_and_size(hand, frame):
+    """Convert normalized landmarks into a pixel center and bounding size."""
+    # MediaPipe landmark coordinates range from 0 to 1, so multiply by the
+    # frame dimensions to get OpenCV pixel coordinates.
+    xs = [int(landmark.x * frame.shape[1]) for landmark in hand]
+    ys = [int(landmark.y * frame.shape[0]) for landmark in hand]
+    center = ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+    size = max(max(xs) - min(xs), max(ys) - min(ys))
+    return center, size
+
+
+def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size):
+    """Draw the three base-size element images orbiting the hand center."""
+    # The orbit tracks the hand box while its image sizes stay independent of
+    # hand scale. Three equal angle offsets space the sprites evenly.
+    orbit_radius = max(12, hand_size // 2 + 11)
+    for index, element in enumerate(elements):
+        angle = frame_index * ORBIT_SPEED + index * (2 * math.pi / len(elements))
+        x = center[0] + int(math.cos(angle) * orbit_radius)
+        y = center[1] + int(math.sin(angle) * orbit_radius)
+        element.draw(
+            frame,
+            x - sprite_size[0] // 2,
+            y - sprite_size[1] // 2,
+            sprite_size[0],
+            sprite_size[1],
+        )
+
+
+def draw_selected_element(frame, element, center, sprite_size):
+    """Draw one selected element at four times the normal fixed size."""
+    width = sprite_size[0] * SELECTED_ELEMENT_SCALE
+    height = sprite_size[1] * SELECTED_ELEMENT_SCALE
+    element.draw(frame, center[0] - width // 2, center[1] - height // 2, width, height)
+
+
+def run():
+    """Start the webcam loop and release camera/window resources on exit."""
+    # Construct the visuals once so their source images are loaded only once.
+    elements = {
+        "FIRE": Fire("assets/images/fire.png"),
+        "WATER": Water("assets/images/water.png"),
+        "AIR": Air("assets/images/air.png"),
+    }
+    element_list = (elements["FIRE"], elements["WATER"], elements["AIR"])
+    tracker = HandTracker()
+    active_element = None
+    show_orbit = False
+    orbit_frame = 0
+
+    try:
+        while True:
+            frame, hands = tracker.get_frame()
+            # Camera failure returns no frame; stop cleanly instead of trying
+            # to access dimensions on a missing image.
+            if frame is None:
+                break
+
+            elements["FIRE"].animation_frame += 1
+            if hands:
+                for hand in hands:
+                    gesture = classify_gesture(hand)
+                    active_element = update_active_element(active_element, gesture)
+
+                    # Reset shows all base-size orbit sprites. Element poses
+                    # hide the orbit and select one enlarged image.
+                    if gesture == "FIST":
+                        show_orbit = True
+                    elif gesture in ("POINT", "PEACE", "open_palm"):
+                        show_orbit = False
+
+                    center, hand_size = hand_center_and_size(hand, frame)
+                    sprite_size = (
+                        max(36, int(frame.shape[1] * ELEMENT_SIZE_FRACTION)),
+                        max(36, int(frame.shape[0] * ELEMENT_SIZE_FRACTION)),
+                    )
+
+                    if show_orbit:
+                        draw_orbit(frame, element_list, center, hand_size, orbit_frame, sprite_size)
+                        orbit_frame += 1
+                    elif active_element in elements:
+                        draw_selected_element(frame, elements[active_element], center, sprite_size)
+
+            # Show the processed camera feed and exit when Q is pressed.
+            cv2.imshow("Hand Tracking", frame)
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+    finally:
+        # Always release the webcam/model, including if rendering raises.
+        tracker.close()
+        cv2.destroyAllWindows()
