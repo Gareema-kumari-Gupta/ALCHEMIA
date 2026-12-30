@@ -150,10 +150,6 @@ while True:
             # 3.3 DISPLAY THE GESTURE NAME
             # =================================================
 
-            cv2.putText(
-                frame, gesture, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, 2
-            )
-
             # putText() draws text on the camera frame.
 
             # frame:
@@ -313,11 +309,8 @@ while True:
             padding = 15
 
             if show_element_orbit:
-                # Keep the orbit within the hand-tracking box.
-                orbit_radius = max(12, int((side + padding * 2) * 0.34))
-                orbit_radius = min(orbit_radius, max(12, side // 2 + padding - 12))
-                cv2.circle(frame, (center_x, center_y), orbit_radius, (255, 255, 255), 2)
-
+                # Make the circle nearly touch all four sides of the square.
+                orbit_radius = max(12, side // 2 + padding - 4)
                 orbit_items = (
                     (fire, fire_width, fire_height),
                     (water, water_width, water_height),
@@ -327,9 +320,9 @@ while True:
                     angle = orbit_frame * 0.045 + item_index * (2 * math.pi / 3)
                     item_center_x = center_x + int(math.cos(angle) * orbit_radius)
                     item_center_y = center_y + int(math.sin(angle) * orbit_radius)
-                    # Smaller sprites fit neatly on the circumference.
-                    sprite_width = max(24, min(image_width // 2, side // 3))
-                    sprite_height = max(24, min(image_height // 2, side // 3))
+                    # Make each orbiting image four times its previous size.
+                    sprite_width = 2 * max(36, min(image_width, side // 2))
+                    sprite_height = 2 * max(36, min(image_height, side // 2))
                     element.draw(
                         frame,
                         item_center_x - sprite_width // 2,
@@ -433,14 +426,6 @@ while True:
 
             padding = 15
 
-            cv2.rectangle(
-                frame,
-                (square_x - padding, square_y - padding),
-                (square_x + side + padding, square_y + side + padding),
-                (0, 255, 255),
-                2,
-            )
-
             # rectangle() draws a rectangle on our camera frame.
             #
             # Since we use the SAME value for width and height,
@@ -465,10 +450,6 @@ while True:
             # =================================================
             # 3.12 DRAW THE 21 LANDMARK DOTS
             # =================================================
-
-            for x, y in points:
-
-                cv2.circle(frame, (x, y), 5, color, -1)
 
                 # circle() draws a circle at each landmark.
                 #
