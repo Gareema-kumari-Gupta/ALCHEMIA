@@ -292,17 +292,11 @@ while True:
             center_x = (min_x + max_x) // 2
             center_y = (min_y + max_y) // 2
 
-            fire_width, fire_height, fire_x, fire_y = fire.get_position(
-                box_width, box_height, center_x, center_y
-            )
-
-            water_width, water_height, water_x, water_y = water.get_position(
-                box_width, box_height, center_x, center_y
-            )
-
-            air_width, air_height, air_x, air_y = air.get_position(
-                box_width, box_height, center_x, center_y
-            )
+            # Keep element images at a fixed size regardless of the gesture/hand box.
+            fire_width = water_width = air_width = max(36, frame.shape[1] // 5)
+            fire_height = water_height = air_height = max(36, frame.shape[0] // 5)
+            fire_x = water_x = air_x = center_x - fire_width // 2
+            fire_y = water_y = air_y = center_y - fire_height // 2
 
             # Define the hand-box dimensions before drawing the orbit.
             side = max(box_width, box_height)
@@ -320,9 +314,8 @@ while True:
                     angle = orbit_frame * 0.045 + item_index * (2 * math.pi / 3)
                     item_center_x = center_x + int(math.cos(angle) * orbit_radius)
                     item_center_y = center_y + int(math.sin(angle) * orbit_radius)
-                    # Make each orbiting image four times its previous size.
-                    sprite_width = 2 * max(36, min(image_width, side // 2))
-                    sprite_height = 2 * max(36, min(image_height, side // 2))
+                    sprite_width = image_width
+                    sprite_height = image_height
                     element.draw(
                         frame,
                         item_center_x - sprite_width // 2,
@@ -332,15 +325,38 @@ while True:
                     )
                 orbit_frame += 1
             elif active_element == "FIRE":
-
-                fire_resized = fire.resize(fire_width, fire_height)
-
-                fire.draw(frame, fire_x, fire_y, fire_width, fire_height)
+                gesture_scale = 3
+                scaled_width = fire_width * gesture_scale
+                scaled_height = fire_height * gesture_scale
+                fire.draw(
+                    frame,
+                    center_x - scaled_width // 2,
+                    center_y - scaled_height // 2,
+                    scaled_width,
+                    scaled_height,
+                )
             elif active_element == "WATER":
-
-                water.draw(frame, water_x, water_y, water_width, water_height)
+                gesture_scale = 3
+                scaled_width = water_width * gesture_scale
+                scaled_height = water_height * gesture_scale
+                water.draw(
+                    frame,
+                    center_x - scaled_width // 2,
+                    center_y - scaled_height // 2,
+                    scaled_width,
+                    scaled_height,
+                )
             elif active_element == "AIR":
-                air.draw(frame, air_x, air_y, air_width, air_height)
+                gesture_scale = 3
+                scaled_width = air_width * gesture_scale
+                scaled_height = air_height * gesture_scale
+                air.draw(
+                    frame,
+                    center_x - scaled_width // 2,
+                    center_y - scaled_height // 2,
+                    scaled_width,
+                    scaled_height,
+                )
 
             # =================================================
             # 3.7 CALCULATE THE WIDTH AND HEIGHT
