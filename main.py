@@ -27,10 +27,12 @@ from alchemia.gestures.gesture_classifier import distance, fist, point, open_pal
 from alchemia.gestures.gesture_toggle import update_active_element
 from alchemia.visuals.fire import Fire
 from alchemia.visuals.water import Water
+from alchemia.visuals.air import Air
 
 # Load the Fire image
 fire = Fire("assets/images/fire.png")
 water = Water("assets/images/water.png")
+air = Air("assets/images/air.png")
 fire_image = fire.image
 
 active_element = None
@@ -294,26 +296,20 @@ while True:
                 box_width, box_height, center_x, center_y
             )
 
+            air_width, air_height, air_x, air_y = air.get_position(
+                box_width, box_height, center_x, center_y
+            )
+
             if active_element == "FIRE":
 
                 fire_resized = fire.resize(fire_width, fire_height)
 
-                fire.draw(
-                    frame,
-                    fire_x,
-                    fire_y,
-                    fire_width,
-                    fire_height
-                )
+                fire.draw(frame, fire_x, fire_y, fire_width, fire_height)
             elif active_element == "WATER":
 
-                water.draw(
-                    frame,
-                    water_x,
-                    water_y,
-                    water_width,
-                    water_height
-                )
+                water.draw(frame, water_x, water_y, water_width, water_height)
+            elif active_element == "AIR":
+                air.draw(frame, air_x, air_y, air_width, air_height)
 
             # =================================================
             # 3.7 CALCULATE THE WIDTH AND HEIGHT
