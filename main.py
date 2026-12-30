@@ -26,9 +26,11 @@ from alchemia.gestures.gesture_classifier import distance, fist, point, open_pal
 
 from alchemia.gestures.gesture_toggle import update_active_element
 from alchemia.visuals.fire import Fire
+from alchemia.visuals.water import Water
 
 # Load the Fire image
 fire = Fire("assets/images/fire.png")
+water = Water("assets/images/water.png")
 fire_image = fire.image
 
 active_element = None
@@ -288,6 +290,10 @@ while True:
                 box_width, box_height, center_x, center_y
             )
 
+            water_width, water_height, water_x, water_y = water.get_position(
+                box_width, box_height, center_x, center_y
+            )
+
             if active_element == "FIRE":
 
                 fire_resized = fire.resize(fire_width, fire_height)
@@ -298,6 +304,15 @@ while True:
                     fire_y,
                     fire_width,
                     fire_height
+                )
+            elif active_element == "WATER":
+
+                water.draw(
+                    frame,
+                    water_x,
+                    water_y,
+                    water_width,
+                    water_height
                 )
 
             # =================================================
