@@ -1,539 +1,153 @@
-# 🔥 ALCHEMIA
+# ALCHEMIA
 
-### Gesture-Controlled Interactive Elemental Visual Experience
+ALCHEMIA is a webcam-based, hand-gesture-controlled visual experience. It uses MediaPipe to track one hand, OpenCV to display the camera feed and composite transparent artwork, and procedural particles to represent fire, water, and air.
 
-> Where gestures become elements, and elements become experiences.
+The project is organized as a small learning-friendly application: `main.py` is the entry point, `alchemia/` contains reusable application code, `assets/` contains artwork and the local hand model, `tests/` contains automated checks, and `experiments/` contains standalone prototypes.
 
----
+## What the application does
 
-## 📌 About the Project
+1. Opens the default webcam and mirrors the camera image.
+2. Detects up to one hand and returns its 21 MediaPipe landmarks.
+3. Classifies the hand pose using landmark distances and finger positions.
+4. Tracks the hand center and approximate hand-box size.
+5. Shows a three-element particle orbit after a fist/reset gesture.
+6. On an element gesture, animates the matching visual from the reset orbit into its active pose. On reset, the active visual returns to its orbit while the other elements fade back in.
+7. Keeps the active visual attached to the hand. Selected size follows hand size and pulses gently.
 
-**ALCHEMIA** is an interactive visual project that combines Computer Vision, Hand Gesture Recognition, Image Processing, and Real-Time Graphics to create an immersive experience.
+The runtime window is an OpenCV window titled **Hand Tracking**. Press **Q** to quit.
 
-The project aims to allow users to interact with digital elements through natural hand movements and gestures, without relying on conventional input devices such as keyboards or mice.
+## Gesture controls
 
-The initial development focuses on creating a dynamic **FIRE visual system** using Pygame and particle-based animation.
+| Hand pose | Internal gesture | Result |
+| --- | --- | --- |
+| Fist | `FIST` | Reset to three animated particle atoms |
+| Index finger pointing | `POINT` | Select AIR |
+| Peace sign | `PEACE` | Select WATER |
+| Open palm | `open_palm` | Select FIRE |
+| Other pose | `UNKNOWN` | Keep the current selection unchanged |
 
-Rather than displaying static images, ALCHEMIA aims to transform visual elements into interactive experiences where particles can assemble, move, respond to hand movements, and dissolve into their surroundings.
+Only one element is active at a time. A fist clears the active element. Gesture checks are rule-based, so camera angle, hand orientation, lighting, and how clearly fingers are separated can affect recognition.
 
-The project is being developed incrementally, with an emphasis on understanding the underlying concepts, experimenting with different techniques, and building reusable components.
+## Element visuals
 
----
+- **Reset/orbit:** Fire, water, and air are animated particle atoms with colored nuclei, rotating elliptical tracks, orbiting dots, and brightness/size variation. The three atoms move around the detected hand center.
+- **Selected elements:** Each selected element is rendered as particles sampled from the visible pixels of its PNG. The source PNG is not drawn over the particle effect. The particles gently drift and twinkle while maintaining the image silhouette.
+- **Water color:** Its sampled particle image uses a white-to-icy-blue-to-deeper-blue palette.
+- **Sizing:** The selected visual scales with the hand-box side and has a smooth breathing pulse. Reset atom size is kept at a separate, smaller display scale.
+- **Transitions:** `ElementTransition` uses smoothstep easing to interpolate the center and size. Opacity compositing fades particle atoms in and out during reset/selection transitions.
 
-## 💭 Why I Am Building ALCHEMIA
-
-ALCHEMIA started with a simple curiosity:
-
-**What if we could interact with digital elements using nothing but our hands?**
-
-I wanted to build something beyond conventional user interfaces, where physical movements could directly influence what happens on a screen.
-
-The idea was to create an experience where hand gestures could summon, control, and transform visual elements, almost as if interacting with the elements themselves.
-
-I chose this project because I wanted to challenge myself to explore multiple areas of programming and technology and understand how they could work together to create something meaningful.
-
-ALCHEMIA provides an opportunity to explore the intersection of:
-
-- Computer Vision
-- Hand Gesture Recognition
-- Image Processing
-- Real-Time Graphics
-- Particle Systems
-- Interactive Application Development
-
-More importantly, I don't want to build this project by simply copying existing implementations. I want to understand the concepts behind each component, experiment with them, encounter challenges, debug problems, and gradually develop the ability to build such systems independently.
-
-**ALCHEMIA is not just about creating an interactive visual experience. It is also about learning how to turn an ambitious idea into a working software project.**
-
----
-
-## 🔮 Project Vision
-
-The long-term vision for ALCHEMIA is to create an immersive, gesture-controlled elemental visual experience.
-
-The broader concept revolves around three elemental systems:
-
-### 🔥 FIRE
-
-Dynamic flames, glowing particles, energetic movements, and particle-based transformations.
-
-### 💧 WATER
-
-Fluid motion, flowing particles, wave-like movements, and smooth transitions.
-
-### 🌪️ AIR
-
-Atmospheric particles, swirling movements, flowing effects, and abstract visual patterns.
-
-Each element will have its own visual identity, animation behaviour, and interaction mechanism.
-
-The ultimate goal is to bring these elements together into a unified experience where users can summon, control, and transform visual elements through natural hand gestures.
-
----
-
-## 🎯 Core Objectives
-
-- Implement real-time hand tracking using MediaPipe.
-- Develop a hand gesture recognition system.
-- Integrate computer vision with Pygame.
-- Create particle-based visual effects.
-- Automatically extract particle target positions from images.
-- Make visual elements respond to hand movements.
-- Develop smooth particle transitions and animations.
-- Create a modular and maintainable project architecture.
-
----
-
-## ✨ Planned User Experience
-
-The intended interaction flow is:
-
-1. The webcam detects and tracks the user's hand.
-2. The system identifies predefined hand gestures.
-3. A specific gesture activates the corresponding elemental visual.
-4. The visual appears near the user's hand.
-5. The visual follows the user's hand movements.
-6. Particles form, transform, and dissolve to create dynamic effects.
-7. Different gestures control the visibility and behaviour of the visual elements.
-
----
-
-## 🛠️ Technologies Used
-
-| Technology   | Purpose                                     |
-| ------------ | ------------------------------------------- |
-| Python 3.12  | Primary programming language                |
-| OpenCV       | Webcam access and computer vision           |
-| MediaPipe    | Real-time hand landmark detection           |
-| Pygame       | Rendering and interactive visual effects    |
-| NumPy        | Numerical operations and image processing   |
-| Math         | Distance calculations and particle movement |
-| Git & GitHub | Version control and project management      |
-
-### Development Environment
-
-- Python: 3.12.10
-- Pygame: 2.6.1
-- Operating System: Windows
-- Virtual Environment: `venv312`
-
----
-
-## 🏗️ Project Architecture
-
-The project follows a modular structure to keep different responsibilities separate.
+## Project layout
 
 ```text
 ALCHEMIA/
-│
-├── assets/
-│   ├── images/
-│   │   ├── butterfly.jpg
-│   │   └── fire.jpg
-│   │
-│   └── models/
-│       └── hand_landmarker.task
-│
 ├── alchemia/
-│   ├── __init__.py
-│   │
+│   ├── app.py                     # Main camera, gesture, and render loop
 │   ├── gestures/
-│   │   ├── __init__.py
-│   │   ├── gesture_classifier.py
-│   │   └── hand_tracker.py
-│   │
+│   │   ├── gesture_classifier.py  # Landmark-based pose checks
+│   │   ├── gesture_toggle.py      # Active-element selection/reset rules
+│   │   └── hand_tracker.py        # Webcam and MediaPipe lifecycle
 │   └── visuals/
-│       └── (visual modules to be developed)
-│
-├── experiments/
-│   ├── opencv/
-│   │   ├── demo.py
-│   │   ├── practice.py
-│   │   └── trial.py
-│   │
-│   └── pygame/
-│       ├── basic.py
-│       ├── image.py
-│       ├── particle_test.py
-│       ├── practice.py
-│       └── fire_image.py
-│
-├── tests/
-│   └── test_classifier.py
-│
-├── docs/
-│   └── reference.txt
-│
-├── main.py
-├── requirements.txt
-├── .gitignore
+│       ├── air.py                 # Transparent Air image renderer
+│       ├── fire.py                # Transparent Fire image and flicker helpers
+│       ├── water.py               # Transparent Water image renderer
+│       ├── particle_atom.py       # Particle atoms and particle-image rendering
+│       └── transition.py          # Smooth pose interpolation and orbit math
+├── assets/
+│   ├── images/                    # air.png, fire.png, water.png, experiments
+│   └── models/                    # Local hand_landmarker.task model goes here
+├── docs/                          # Project notes and references
+├── experiments/                   # Standalone OpenCV/Pygame prototypes
+├── tests/                         # Pytest unit/integration checks
+├── main.py                        # Minimal command-line entry point
+├── requirements.txt               # Python dependencies
 └── README.md
 ```
 
-### Directory Responsibilities
+### Main module responsibilities
 
-**`assets/`**
+- **`main.py`** imports and runs `alchemia.app.run()`; it intentionally contains very little application logic.
+- **`alchemia/app.py`** creates the renderers and tracker, maps gestures to state changes, computes hand-relative positions/sizes, renders transitions and visuals, handles Q, and cleans up resources.
+- **`alchemia/gestures/hand_tracker.py`** opens camera index `0`, mirrors frames, converts BGR to RGB for MediaPipe, detects hands in video mode, and releases camera/model resources.
+- **`alchemia/gestures/gesture_classifier.py`** implements `distance`, `fist`, `point`, `open_palm`, and `peace` checks using MediaPipe's 21 landmarks.
+- **`alchemia/gestures/gesture_toggle.py`** maps gesture strings to `FIRE`, `WATER`, `AIR`, or `None` and keeps an active element selected until reset.
+- **`alchemia/visuals/particle_atom.py`** contains `ParticleAtom` for reset-orbit atoms and `ParticleImage` for image-shaped particles. Particle image points are sampled from non-transparent image pixels.
+- **`alchemia/visuals/transition.py`** contains `ElementTransition` and the helper used to calculate an element's orbit pose.
+- **`alchemia/visuals/{air,fire,water}.py`** load transparent BGRA assets, resize them, and alpha-composite them onto frames. They remain reusable even though the current active element visuals use particle-image rendering.
+- **`experiments/`** holds learning prototypes. These scripts are independent and are not launched by `main.py`.
 
-Contains images and machine learning models required by the project.
+## Requirements
 
-**`alchemia/`**
+- Python 3.12 (the project has been developed with Python 3.12.10).
+- A working webcam.
+- A MediaPipe Hand Landmarker model file at `assets/models/hand_landmarker.task`.
+- Packages listed in `requirements.txt` (notably MediaPipe, OpenCV, NumPy, and Pygame for experiments).
 
-Contains the main application modules.
+> The hand model is a local asset and may be excluded from version control. If it is missing, obtain a compatible MediaPipe Hand Landmarker task model and place it at the exact path above. The tracker currently expects that path and does not download the model automatically.
 
-- `gestures/`: Hand tracking and gesture classification.
-- `visuals/`: Fire effects, particle systems, and image processing.
+## Install and run
 
-**`experiments/`**
-
-Contains smaller experiments and practice programs developed while learning and testing individual concepts.
-
-**`tests/`**
-
-Contains tests for individual project components.
-
-**`docs/`**
-
-Stores additional project documentation and references.
-
----
-
-## ✋ Hand Tracking and Gesture Recognition
-
-ALCHEMIA uses MediaPipe Hand Landmarker to detect and track hand landmarks through a webcam.
-
-The system identifies 21 landmarks on a detected hand.
-
-These landmarks are used by the gesture classifier to identify predefined hand gestures.
-
-### Current Gesture Mapping
-
-| Gesture   | Assigned Action | Status      |
-| --------- | --------------- | ----------- |
-| Fist      | RESET           | Implemented |
-| Point     | AIR             | Implemented |
-| Peace     | WATER           | Implemented |
-| open_palm | FIRE            | Implemented |
-
-The gesture classification logic is maintained separately in:
-
-`alchemia/gestures/gesture_classifier.py`
-
-The hand tracking and webcam management logic is maintained in:
-
-`alchemia/gestures/hand_tracker.py`
-
-This separation allows the gesture recognition system to be maintained and integrated independently of the visual engine.
-
----
-
-## 🔥 FIRE Visual Engine
-
-FIRE is the primary focus of the initial development phase.
-
-The objective is to create a dynamic, particle-based fire effect that can interact with the user's hand movements.
-
-Instead of relying on a static image, the visual engine will use image processing and particle animation to create a more natural and interactive effect.
-
-### Planned Development
-
-#### 1. Fire Image Processing
-
-- Load a Fire reference image.
-- Resize the image appropriately.
-- Inspect and analyse individual pixels.
-- Separate the flame from its background.
-- Extract visible pixel coordinates.
-
-#### 2. Particle Generation
-
-- Generate particles automatically from extracted image coordinates.
-- Assign target positions to particles.
-- Calculate movement towards target positions.
-- Control particle size and colour.
-
-#### 3. Particle Animation
-
-- Implement upward particle movement.
-- Add flickering and glowing effects.
-- Introduce random movement and swirling.
-- Implement particle fading and dissolution.
-- Create natural-looking fire behaviour.
-
-#### 4. Hand Interaction
-
-- Display the webcam feed within the Pygame window.
-- Calculate the hand's position using MediaPipe landmarks.
-- Position the Fire visual near the hand.
-- Make the Fire visual follow hand movements.
-- Connect the visual engine to the existing gesture classifier.
-
-#### 5. Visual Polish
-
-- Add glowing trails.
-- Improve particle transitions.
-- Implement variations in fire intensity.
-- Create more immersive visual effects.
-
----
-
-## 🎓 Learning Outcomes
-
-ALCHEMIA is also a hands-on learning project intended to strengthen my understanding of programming, computer vision, graphics, and software engineering.
-
-### 1. Python Programming
-
-- Writing modular and maintainable Python code.
-- Understanding functions, classes, objects, and OOP principles.
-- Working with modules and packages.
-- Managing dependencies and virtual environments.
-- Debugging and handling errors.
-
-### 2. Computer Vision
-
-- Understanding how computers process visual information.
-- Working with webcam input using OpenCV.
-- Understanding image formats and colour spaces.
-- Processing image data and pixel information.
-- Understanding real-time computer vision pipelines.
-
-### 3. Hand Tracking and Gesture Recognition
-
-- Understanding MediaPipe Hand Landmarker.
-- Learning about hand landmarks and their coordinates.
-- Calculating distances between landmarks.
-- Developing rule-based gesture classification.
-- Understanding challenges in real-time gesture detection.
-
-### 4. Image Processing
-
-- Understanding image dimensions, resolution, and scaling.
-- Accessing and analysing individual pixels.
-- Extracting foreground elements from images.
-- Converting image information into coordinate data.
-- Understanding coordinate transformations.
-
-### 5. Computer Graphics and Pygame
-
-- Understanding surfaces and rendering.
-- Working with images and transformations.
-- Understanding screen coordinates.
-- Creating animations using game loops.
-- Understanding frame rates and delta time.
-- Developing interactive graphical applications.
-
-### 6. Particle Systems and Animation
-
-- Understanding particle positions, velocities, and acceleration.
-- Implementing target-based particle movement.
-- Creating particle spawning and destruction.
-- Implementing fading, flickering, and glowing effects.
-- Exploring randomness and procedural visual generation.
-
-### 7. Software Engineering
-
-- Designing modular project architectures.
-- Separating responsibilities between components.
-- Managing project assets and dependencies.
-- Writing and running tests.
-- Using Git and GitHub for version control.
-- Documenting development decisions and progress.
-
-### Overall Learning Goal
-
-By completing ALCHEMIA, I aim to become more confident in translating ideas into functional applications, understanding unfamiliar technologies, connecting different systems, and solving problems independently.
-
----
-
-## 🧩 Technical Challenges to Explore
-
-During development, I aim to explore and overcome the following challenges:
-
-- **Real-time processing:** Combining webcam input, hand tracking, gesture recognition, and graphics without introducing noticeable lag.
-- **Gesture reliability:** Making gesture recognition work consistently across different hand positions and movements.
-- **Coordinate mapping:** Converting hand landmark coordinates into positions within the Pygame display.
-- **Image-to-particle conversion:** Automatically extracting useful pixel coordinates from an image and using them as particle target positions.
-- **Natural animation:** Making particles move in ways that resemble natural elements rather than mechanical objects.
-- **Visual integration:** Combining computer vision and graphical rendering into one coherent application.
-- **Performance optimisation:** Handling large numbers of particles while maintaining smooth animation.
-
-These challenges are an important part of the learning experience, not merely obstacles to completing the project.
-
----
-
-## ⚙️ Installation and Setup
-
-### Prerequisites
-
-- Python 3.12
-- Git
-- Webcam
-- Windows or another supported Python environment
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-```
-
-Navigate into the project directory:
-
-```bash
-cd ALCHEMIA
-```
-
-### 2. Create a Virtual Environment
-
-```bash
-python -m venv venv312
-```
-
-### 3. Activate the Virtual Environment
-
-For Windows PowerShell:
+From the repository root, create and activate a virtual environment. PowerShell example:
 
 ```powershell
+py -3.12 -m venv venv312
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 .\venv312\Scripts\Activate.ps1
-```
-
-### 4. Install Dependencies
-
-```bash
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-### 5. Run the Application
+Then start the application:
 
-From the project root:
-
-```bash
+```powershell
 python main.py
 ```
 
-Press `q` to exit the current webcam tracking application.
+The app loads `assets/images/fire.png`, `water.png`, and `air.png` relative to the current working directory, so run it from the project root. Use **Q** while the camera window is focused to exit.
 
----
+## Tests
 
-## 🧪 Running Tests
+Tests use pytest. Install it into the active virtual environment if it is not already available:
 
-To test the gesture classifier module:
-
-```bash
-python -m tests.test_classifier
+```powershell
+python -m pip install pytest
 ```
 
-The current test verifies that the gesture classifier functions can be imported successfully.
+Run the complete suite:
 
-Additional tests will be introduced as more components are developed.
+```powershell
+python -m pytest -q
+```
 
----
+Run a focused file or set of files:
 
-## 📍 Current Development Status
+```powershell
+python -m pytest tests/test_app_core.py tests/test_transition.py -q
+```
 
-**Project Status: In Development**
+Tests cover gesture routing and element toggling, conversion of normalized landmarks into frame coordinates, transition interpolation and orbit placement, image asset loading, opacity/clipping behavior, particle rendering, and webcam read failure handling. Most tests do not require a physical webcam; `test_hand_tracker.py` uses a fake camera.
 
-| Component                      | Status      |
-| ------------------------------ | ----------- |
-| Project structure              | Completed   |
-| Python environment setup       | Completed   |
-| Dependency management          | Completed   |
-| Gesture classification         | Implemented |
-| MediaPipe hand tracking        | Implemented |
-| HandTracker modularisation     | Implemented |
-| Webcam resource cleanup        | Implemented |
-| Pygame image loading           | Implemented |
-| Fire image processing          | In Progress |
-| Particle generation            | Planned     |
-| Fire particle animation        | Planned     |
-| Webcam integration with Pygame | Planned     |
-| Hand-controlled Fire visual    | Planned     |
-| Complete visual integration    | Planned     |
+## Troubleshooting
 
----
+| Symptom | Check |
+| --- | --- |
+| MediaPipe cannot load its model | Confirm `assets/models/hand_landmarker.task` exists and is a compatible task model. |
+| Camera window is black or does not open | Close other apps using the camera; confirm the default webcam is available as camera index 0. |
+| `cv2.imread` reports a missing element image | Run `python main.py` from the repository root and confirm the three PNG files exist in `assets/images/`. |
+| Gestures are not recognized reliably | Use even lighting, keep the full hand in view, and make one gesture clearly at a time. |
+| PowerShell blocks venv activation | Run the process-scoped `Set-ExecutionPolicy` command in the install steps, or invoke `venv312\Scripts\python.exe` directly. |
+| App exits when camera read fails | `HandTracker.get_frame()` returns `(None, None)` on failed reads; the application then exits and releases resources. |
 
-## 🗺️ Future Roadmap
+## Development notes
 
-### Phase 1 — FIRE
+- OpenCV frames use **BGR** channel order. MediaPipe receives an RGB copy; the original BGR frame is kept for display/compositing.
+- MediaPipe landmark `x` and `y` values are normalized (roughly 0 to 1). The app multiplies them by frame width/height to get pixel positions.
+- The selected image's approximate side is based on `hand_size * 0.30 * SELECTED_ELEMENT_SCALE`; the pulse is then applied on top of that dimension.
+- `ParticleImage` samples a bounded number of visible pixels from a 100x100 downsample. This keeps the point count manageable while approximating each PNG silhouette.
+- `ParticleAtom` uses seeded random values so each run has a repeatable particle layout, with time-based motion providing animation.
+- `requirements.txt` includes Pygame because standalone experiments use it; the main camera window is rendered with OpenCV.
 
-- Develop the Fire particle engine.
-- Implement image-based particle formation.
-- Integrate hand-controlled movement.
-- Add advanced visual effects.
+## Current scope and future work
 
-### Phase 2 — WATER
+The integrated application currently supports one tracked hand, three gesture-selected elements, reset/selection transitions, particle-image active visuals, hand-relative selected sizing, and OpenCV camera display. The `experiments/` folder contains prototypes that are not part of the runtime flow.
 
-- Develop a water visual system.
-- Implement fluid-like movement and transitions.
-- Integrate gesture-based interaction.
-
-### Phase 3 — AIR
-
-- Develop an atmospheric particle system.
-- Implement flowing and swirling visual effects.
-- Integrate gesture-based interaction.
-
-### Phase 4 — Integration
-
-- Integrate all elemental visual systems.
-- Improve transitions between elements.
-- Develop a unified interactive experience.
-- Optimise performance and responsiveness.
-
----
-
-## 📖 Development Journey
-
-ALCHEMIA is being developed incrementally, with each stage focusing on learning and implementing specific concepts.
-
-The development journey includes:
-
-1. Exploring Pygame fundamentals and graphical rendering.
-2. Experimenting with OpenCV and webcam input.
-3. Learning MediaPipe hand tracking and landmark detection.
-4. Developing a rule-based hand gesture classifier.
-5. Organising the project into modular components.
-6. Experimenting with image loading, scaling, and pixel extraction.
-7. Developing an image-based particle system.
-8. Building interactive Fire visuals controlled by hand movements.
-
-Each milestone represents both a technical achievement and a learning outcome.
-
-This section will evolve as the project progresses, documenting important implementations, experiments, discoveries, and lessons learned.
-
----
-
-## 💡 Development Philosophy
-
-ALCHEMIA is being developed incrementally, with an emphasis on understanding rather than simply implementing.
-
-The focus is on learning the underlying concepts, experimenting with visual techniques, and building reusable components.
-
-Each system is developed and tested independently before being integrated into the main application.
-
-The project prioritises:
-
-- Modular architecture.
-- Reusable components.
-- Understandable and maintainable code.
-- Real-time responsiveness.
-- Creative experimentation.
-- Continuous learning and improvement.
-
----
-
-## 👩‍💻 Author
-
-**Project:** ALCHEMIA
-
-**Developer:** Gareema Kumari Gupta
-
-**Primary Focus:** Computer Vision, Gesture Recognition, Interactive Graphics, and Particle Systems.
-
----
-
-## ❤️ Final Note
-
-ALCHEMIA is a journey of experimentation, learning, problem-solving, and creativity.
-
-The goal is not simply to make something that works, but to understand how it works and develop the skills required to build something even more ambitious.
-
-**ALCHEMIA — Where gestures become elements, and elements become experiences.** 🔥
+Possible next improvements include stronger gesture smoothing/debouncing, configurable camera selection, delta-time-based animation, performance controls for particle count, and dedicated visual tuning for each element.
