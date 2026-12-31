@@ -79,8 +79,8 @@ def draw_transition_pose(frame, element, center, size, opacity=1.0):
     )
 
 
-def draw_fire_particles(frame, particle_image, center, size, frame_index, opacity=1.0):
-    """Draw the fire artwork entirely from particles, with no PNG overlay."""
+def draw_element_particles(frame, particle_image, center, size, frame_index, opacity=1.0):
+    """Draw an element entirely from particles, without its PNG overlay."""
     particle_image.draw(frame, center, size, frame_index, opacity)
 
 
@@ -93,7 +93,11 @@ def run():
         "AIR": Air("assets/images/air.png"),
     }
     element_list = (elements["FIRE"], elements["WATER"], elements["AIR"])
-    fire_particle_image = ParticleImage(elements["FIRE"].image, seed=41)
+    particle_images = {
+        "FIRE": ParticleImage(elements["FIRE"].image, seed=41),
+        "WATER": ParticleImage(elements["WATER"].image, seed=53),
+        "AIR": ParticleImage(elements["AIR"].image, seed=67),
+    }
     particle_atoms = (
         ParticleAtom((30, 115, 255), seed=11),  # Fire: warm orange.
         ParticleAtom((255, 150, 35), seed=23),  # Water: bright blue.
@@ -186,9 +190,9 @@ def run():
                                     center[1] + int(math.sin(angle) * radius),
                                 )
                                 if key == transition_element:
-                                    if key == "FIRE":
-                                        draw_fire_particles(
-                                            frame, fire_particle_image, pose_center,
+                                    if key in particle_images:
+                                        draw_element_particles(
+                                            frame, particle_images[key], pose_center,
                                             pose_size, orbit_frame, 1.0 - progress,
                                         )
                                     else:
@@ -209,9 +213,9 @@ def run():
                     elif active_element in elements:
                         if transition is not None and not transition.finished:
                             pose_center, pose_size, progress = transition.next_pose()
-                            if active_element == "FIRE":
-                                draw_fire_particles(
-                                    frame, fire_particle_image, pose_center,
+                            if active_element in particle_images:
+                                draw_element_particles(
+                                    frame, particle_images[active_element], pose_center,
                                     pose_size, orbit_frame,
                                 )
                             else:
@@ -235,11 +239,11 @@ def run():
                                 )
                         else:
                             transition = None
-                            if active_element == "FIRE":
+                            if active_element in particle_images:
                                 pulse = 1 + 0.12 * math.sin(pulse_frame * 0.1)
                                 size = (int(selected_size[0] * pulse), int(selected_size[1] * pulse))
-                                draw_fire_particles(
-                                    frame, fire_particle_image, center, size, pulse_frame
+                                draw_element_particles(
+                                    frame, particle_images[active_element], center, size, pulse_frame
                                 )
                             else:
                                 draw_selected_element(
