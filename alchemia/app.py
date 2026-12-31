@@ -13,7 +13,7 @@ from alchemia.gestures.gesture_toggle import update_active_element
 from alchemia.gestures.hand_tracker import HandTracker
 from alchemia.visuals.air import Air
 from alchemia.visuals.fire import Fire
-from alchemia.visuals.particle_atom import ParticleAtom
+from alchemia.visuals.particle_atom import ParticleAtom, ParticleImage
 from alchemia.visuals.transition import ElementTransition, orbit_pose
 from alchemia.visuals.water import Water
 
@@ -79,6 +79,11 @@ def draw_transition_pose(frame, element, center, size, opacity=1.0):
     )
 
 
+def draw_fire_particles(frame, particle_image, center, size, frame_index, opacity=1.0):
+    """Draw the fire artwork entirely from particles, with no PNG overlay."""
+    particle_image.draw(frame, center, size, frame_index, opacity)
+
+
 def run():
     """Start the webcam loop and release camera/window resources on exit."""
     # Construct the visuals once so their source images are loaded only once.
@@ -88,6 +93,7 @@ def run():
         "AIR": Air("assets/images/air.png"),
     }
     element_list = (elements["FIRE"], elements["WATER"], elements["AIR"])
+    fire_particle_image = ParticleImage(elements["FIRE"].image, seed=41)
     particle_atoms = (
         ParticleAtom((30, 115, 255), seed=11),  # Fire: warm orange.
         ParticleAtom((255, 150, 35), seed=23),  # Water: bright blue.
@@ -180,9 +186,15 @@ def run():
                                     center[1] + int(math.sin(angle) * radius),
                                 )
                                 if key == transition_element:
-                                    draw_transition_pose(
-                                        frame, element, pose_center, pose_size, 1.0 - progress
-                                    )
+                                    if key == "FIRE":
+                                        draw_fire_particles(
+                                            frame, fire_particle_image, pose_center,
+                                            pose_size, orbit_frame, 1.0 - progress,
+                                        )
+                                    else:
+                                        draw_transition_pose(
+                                            frame, element, pose_center, pose_size, 1.0 - progress
+                                        )
                                     atom.draw(
                                         frame, atom_center,
                                         max(36, int(min(sprite_size) * 1.35)),
@@ -197,9 +209,15 @@ def run():
                     elif active_element in elements:
                         if transition is not None and not transition.finished:
                             pose_center, pose_size, progress = transition.next_pose()
-                            draw_transition_pose(
-                                frame, elements[active_element], pose_center, pose_size
-                            )
+                            if active_element == "FIRE":
+                                draw_fire_particles(
+                                    frame, fire_particle_image, pose_center,
+                                    pose_size, orbit_frame,
+                                )
+                            else:
+                                draw_transition_pose(
+                                    frame, elements[active_element], pose_center, pose_size
+                                )
                             # Remaining orbit images fade away as the chosen
                             # element expands into its active position.
                             for index, element in enumerate(element_list):
@@ -217,13 +235,20 @@ def run():
                                 )
                         else:
                             transition = None
-                            draw_selected_element(
-                                frame,
-                                elements[active_element],
-                                center,
-                                (selected_base_size, selected_base_size),
-                                pulse_frame,
-                            )
+                            if active_element == "FIRE":
+                                pulse = 1 + 0.12 * math.sin(pulse_frame * 0.1)
+                                size = (int(selected_size[0] * pulse), int(selected_size[1] * pulse))
+                                draw_fire_particles(
+                                    frame, fire_particle_image, center, size, pulse_frame
+                                )
+                            else:
+                                draw_selected_element(
+                                    frame,
+                                    elements[active_element],
+                                    center,
+                                    (selected_base_size, selected_base_size),
+                                    pulse_frame,
+                                )
                         orbit_frame += 1
 
             # Show the processed camera feed and exit when Q is pressed.

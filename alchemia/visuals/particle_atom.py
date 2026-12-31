@@ -4,6 +4,57 @@ import math
 import random
 
 import cv2
+import numpy as np
+
+
+class ParticleImage:
+    """Draw a source PNG as a lively cloud of particles instead of pixels."""
+
+    def __init__(self, image, seed=7, particle_count=650):
+        # Downsample before choosing points so loading stays fast for large art.
+        sampled_image = cv2.resize(image, (100, 100), interpolation=cv2.INTER_AREA)
+        if sampled_image.shape[2] == 4:
+            visible = np.argwhere(sampled_image[:, :, 3] > 40)
+        else:
+            visible = np.argwhere(np.any(sampled_image[:, :, :3] > 0, axis=2))
+        if len(visible) == 0:
+            raise ValueError("Particle image must contain visible pixels")
+
+        rng = random.Random(seed)
+        points = rng.sample(list(map(tuple, visible)), min(particle_count, len(visible)))
+        self.particles = []
+        for y, x in points:
+            color = tuple(int(channel) for channel in sampled_image[y, x, :3])
+            self.particles.append(
+                (x / 99 - 0.5, y / 99 - 0.5, color, rng.uniform(0, math.tau),
+                 rng.uniform(0.6, 1.5), rng.choice((2, 2, 3, 3, 4)))
+            )
+
+    def draw(self, frame, center, size, frame_index, opacity=1.0):
+        """Render particles in the source image's silhouette with lively drift."""
+        opacity = max(0.0, min(1.0, opacity))
+        if opacity == 0:
+            return
+        width, height = size
+        # Small breathing and rotation make the formed fire feel energetic
+        # while the particles continue to read clearly as the fire shape.
+        pulse = 1.0 + 0.045 * math.sin(frame_index * 0.09)
+        for nx, ny, color, phase, speed, base_radius in self.particles:
+            source_x, source_y = nx * width * pulse, ny * height * pulse
+            drift = max(width, height) * 0.018
+            x = source_x + math.sin(frame_index * 0.12 * speed + phase) * drift
+            y = source_y + math.cos(frame_index * 0.105 * speed + phase) * drift
+            twinkle = 0.68 + 0.32 * (0.5 + 0.5 * math.sin(frame_index * 0.18 + phase))
+            particle_color = tuple(min(255, int(channel * twinkle * opacity)) for channel in color)
+            radius = max(1, int(base_radius * (0.8 + twinkle * 0.45)))
+            cv2.circle(
+                frame,
+                (center[0] + int(x), center[1] + int(y)),
+                radius,
+                particle_color,
+                -1,
+                cv2.LINE_AA,
+            )
 
 
 class ParticleAtom:
