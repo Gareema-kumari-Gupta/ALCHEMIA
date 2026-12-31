@@ -23,7 +23,9 @@ class ElementTransition:
 
     def next_pose(self):
         """Return center, size, and eased progress for the next frame."""
-        progress = min(1.0, self.frame / self.duration)
+        # Advance by one so the final rendered frame lands exactly on the end
+        # pose before ``finished`` becomes true.
+        progress = min(1.0, (self.frame + 1) / self.duration)
         # Smoothstep starts and ends at zero velocity, avoiding abrupt motion.
         eased = progress * progress * (3.0 - 2.0 * progress)
         center = tuple(
