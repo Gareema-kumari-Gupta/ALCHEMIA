@@ -129,6 +129,14 @@ def run():
                         max(36, int(frame.shape[1] * ELEMENT_SIZE_FRACTION)),
                         max(36, int(frame.shape[0] * ELEMENT_SIZE_FRACTION)),
                     )
+                    # The selected artwork scales with the detected hand.
+                    # Multiplying by the existing 4x selected scale yields a
+                    # final image about 1.2 times the hand-box side length.
+                    selected_base_size = max(36, int(hand_size * 0.30))
+                    selected_size = (
+                        selected_base_size * SELECTED_ELEMENT_SCALE,
+                        selected_base_size * SELECTED_ELEMENT_SCALE,
+                    )
 
                     if gesture == "FIST":
                         if previous_element in elements and not was_orbiting:
@@ -140,12 +148,8 @@ def run():
                             target_center, _ = orbit_pose(
                                 center, orbit_radius, angle, sprite_size
                             )
-                            start_size = (
-                                sprite_size[0] * SELECTED_ELEMENT_SCALE,
-                                sprite_size[1] * SELECTED_ELEMENT_SCALE,
-                            )
                             transition = ElementTransition(
-                                center, start_size, target_center, sprite_size
+                                center, selected_size, target_center, sprite_size
                             )
                             transition_element = previous_element
                             transition_direction = "to_orbit"
@@ -158,12 +162,8 @@ def run():
                         start_center, start_size = orbit_pose(
                             center, orbit_radius, angle, sprite_size
                         )
-                        target_size = (
-                            sprite_size[0] * SELECTED_ELEMENT_SCALE,
-                            sprite_size[1] * SELECTED_ELEMENT_SCALE,
-                        )
                         transition = ElementTransition(
-                            start_center, start_size, center, target_size
+                            start_center, start_size, center, selected_size
                         )
                         transition_element = active_element
                         transition_direction = "to_selected"
@@ -221,7 +221,7 @@ def run():
                                 frame,
                                 elements[active_element],
                                 center,
-                                sprite_size,
+                                (selected_base_size, selected_base_size),
                                 pulse_frame,
                             )
                         orbit_frame += 1
