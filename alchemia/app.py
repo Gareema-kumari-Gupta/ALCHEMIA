@@ -13,6 +13,7 @@ from alchemia.gestures.gesture_toggle import update_active_element
 from alchemia.gestures.hand_tracker import HandTracker
 from alchemia.visuals.air import Air
 from alchemia.visuals.fire import Fire
+from alchemia.visuals.particle_atom import ParticleAtom
 from alchemia.visuals.transition import ElementTransition, orbit_pose
 from alchemia.visuals.water import Water
 
@@ -50,23 +51,15 @@ def hand_center_and_size(hand, frame):
     return center, size
 
 
-def draw_orbit(frame, elements, center, hand_size, frame_index, sprite_size, opacity=1.0):
-    """Draw the three base-size element images orbiting the hand center."""
-    # The orbit tracks the hand box while its image sizes stay independent of
-    # hand scale. Three equal angle offsets space the sprites evenly.
+def draw_orbit(frame, particle_atoms, center, hand_size, frame_index, sprite_size, opacity=1.0):
+    """Draw three colored particle atoms orbiting the hand center."""
     orbit_radius = max(12, hand_size // 2 + 11)
-    for index, element in enumerate(elements):
-        angle = frame_index * ORBIT_SPEED + index * (2 * math.pi / len(elements))
+    atom_size = max(36, int(min(sprite_size) * 1.35))
+    for index, atom in enumerate(particle_atoms):
+        angle = frame_index * ORBIT_SPEED + index * (2 * math.pi / len(particle_atoms))
         x = center[0] + int(math.cos(angle) * orbit_radius)
         y = center[1] + int(math.sin(angle) * orbit_radius)
-        element.draw(
-            frame,
-            x - sprite_size[0] // 2,
-            y - sprite_size[1] // 2,
-            sprite_size[0],
-            sprite_size[1],
-            opacity,
-        )
+        atom.draw(frame, (x, y), atom_size, frame_index, opacity)
 
 
 def draw_selected_element(frame, element, center, sprite_size, frame_index):
@@ -95,6 +88,11 @@ def run():
         "AIR": Air("assets/images/air.png"),
     }
     element_list = (elements["FIRE"], elements["WATER"], elements["AIR"])
+    particle_atoms = (
+        ParticleAtom((30, 115, 255), seed=11),  # Fire: warm orange.
+        ParticleAtom((255, 150, 35), seed=23),  # Water: bright blue.
+        ParticleAtom((235, 245, 255), seed=37),  # Air: pale cyan-white.
+    )
     tracker = HandTracker()
     active_element = None
     show_orbit = False
@@ -173,23 +171,28 @@ def run():
                     if show_orbit:
                         if transition is not None and transition_direction == "to_orbit" and not transition.finished:
                             pose_center, pose_size, progress = transition.next_pose()
-                            for key, element in elements.items():
+                            for index, (key, element) in enumerate(elements.items()):
+                                atom = particle_atoms[index]
+                                angle = orbit_frame * ORBIT_SPEED + index * (2 * math.pi / 3)
+                                radius = max(12, hand_size // 2 + 11)
+                                atom_center = (
+                                    center[0] + int(math.cos(angle) * radius),
+                                    center[1] + int(math.sin(angle) * radius),
+                                )
                                 if key == transition_element:
-                                    draw_transition_pose(frame, element, pose_center, pose_size)
-                                else:
-                                    index = {"FIRE": 0, "WATER": 1, "AIR": 2}[key]
-                                    angle = orbit_frame * ORBIT_SPEED + index * (2 * math.pi / 3)
-                                    radius = max(12, hand_size // 2 + 11)
-                                    orbit_center, _ = orbit_pose(center, radius, angle, sprite_size)
-                                    element.draw(
-                                        frame,
-                                        orbit_center[0] - sprite_size[0] // 2,
-                                        orbit_center[1] - sprite_size[1] // 2,
-                                        sprite_size[0], sprite_size[1], progress,
+                                    draw_transition_pose(
+                                        frame, element, pose_center, pose_size, 1.0 - progress
                                     )
+                                    atom.draw(
+                                        frame, atom_center,
+                                        max(36, int(min(sprite_size) * 1.35)),
+                                        orbit_frame, progress,
+                                    )
+                                else:
+                                    atom.draw(frame, atom_center, max(24, min(sprite_size)), orbit_frame, progress)
                         else:
                             transition = None
-                            draw_orbit(frame, element_list, center, hand_size, orbit_frame, sprite_size)
+                            draw_orbit(frame, particle_atoms, center, hand_size, orbit_frame, sprite_size)
                         orbit_frame += 1
                     elif active_element in elements:
                         if transition is not None and not transition.finished:
@@ -204,12 +207,13 @@ def run():
                                     continue
                                 angle = orbit_frame * ORBIT_SPEED + index * (2 * math.pi / 3)
                                 radius = max(12, hand_size // 2 + 11)
-                                orbit_center, _ = orbit_pose(center, radius, angle, sprite_size)
-                                element.draw(
-                                    frame,
-                                    orbit_center[0] - sprite_size[0] // 2,
-                                    orbit_center[1] - sprite_size[1] // 2,
-                                    sprite_size[0], sprite_size[1], 1.0 - progress,
+                                atom_center = (
+                                    center[0] + int(math.cos(angle) * radius),
+                                    center[1] + int(math.sin(angle) * radius),
+                                )
+                                particle_atoms[index].draw(
+                                    frame, atom_center, max(36, int(min(sprite_size) * 1.35)),
+                                    orbit_frame, 1.0 - progress,
                                 )
                         else:
                             transition = None
