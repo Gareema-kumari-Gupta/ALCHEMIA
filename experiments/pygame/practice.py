@@ -1,3 +1,5 @@
+"""Pygame experiment for drawing and animating a simple fire effect."""
+
 import pygame
 import sys 
 import math

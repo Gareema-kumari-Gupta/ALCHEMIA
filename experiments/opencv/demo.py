@@ -1,3 +1,5 @@
+"""Prototype for gesture-driven element particle emission with MediaPipe."""
+
 import cv2
 import math
 import random

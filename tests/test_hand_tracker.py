@@ -1,4 +1,6 @@
 
+"""Checks safe behavior when a webcam cannot provide a frame."""
+
 import numpy as np
 
 from alchemia.gestures.hand_tracker import HandTracker

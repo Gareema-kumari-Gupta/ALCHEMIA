@@ -1,3 +1,5 @@
+"""Basic Pygame window experiment for shapes and frame timing."""
+
 import pygame
 
 pygame.init()

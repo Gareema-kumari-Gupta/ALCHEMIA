@@ -1,3 +1,5 @@
+"""Checks that the project's fire image asset loads with valid dimensions."""
+
 import cv2
 from pathlib import Path
 

@@ -1,9 +1,13 @@
+"""Load and alpha-composite the water artwork over camera frames."""
+
 import cv2
 
 
 class Water:
+    """Transparent water-element artwork and its frame drawing operations."""
 
     def __init__(self, image_path):
+        """Load a BGRA image from ``image_path`` or report invalid input."""
 
         # Load the Water image, including transparency.
         self.image = cv2.imread(
@@ -23,6 +27,7 @@ class Water:
 
     
     def get_position(self, box_width, box_height, center_x, center_y):
+        """Return a 1.5x box-sized image rectangle centered on the hand."""
 
         # Calculate Water's display size.
         water_width = int(box_width * 1.5)
@@ -41,12 +46,14 @@ class Water:
 
     
     def resize(self, width, height):
+        """Resize the source image to the requested pixel dimensions."""
 
         # Resize the original Water image.
         return cv2.resize(self.image, (width, height))
 
     
     def draw(self, frame, x, y, width, height, opacity=1.0):
+        """Blend the image into ``frame``, clipping edges and honoring opacity."""
 
         # Resize Water to the required dimensions.
         water_resized = self.resize(width, height)

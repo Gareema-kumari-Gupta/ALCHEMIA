@@ -1,6 +1,11 @@
+"""Map recognized gesture names to the currently active element."""
+
+
 def update_active_element(active_element, gesture):
-    """
-    Update the active element based on the detected gesture.
+    """Reset on a fist or select an element when none is currently active.
+
+    Gestures are ``PEACE`` for water, ``open_palm`` for fire, and ``POINT``
+    for air. Once selected, an element remains active until a fist resets it.
     """
 
     # Fist always resets the active element.

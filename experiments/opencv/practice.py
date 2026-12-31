@@ -1,3 +1,5 @@
+"""OpenCV webcam experiment for basic shape, text, and grayscale overlays."""
+
 import cv2
 
 cap = cv2.VideoCapture(0)           # Open camera

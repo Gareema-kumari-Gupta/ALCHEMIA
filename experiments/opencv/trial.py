@@ -1,3 +1,5 @@
+"""OpenCV/MediaPipe experiment for recognizing gestures and drawing landmarks."""
+
 import cv2  # for camera and drawing tool kit
 import math  # to calculate the position of thumb's landmark
 import mediapipe as mp  # made the mediapipe library available in the code

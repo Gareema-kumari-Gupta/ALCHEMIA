@@ -7,6 +7,7 @@ class ElementTransition:
     """Interpolate an element sprite from an orbit point to its selected pose."""
 
     def __init__(self, start_center, start_size, end_center, end_size, duration=24):
+        """Set start/end poses and the number of frames to interpolate over."""
         # Store immutable endpoints so every frame is calculated from the same
         # start/end values instead of accumulating rounding errors.
         self.start_center = start_center

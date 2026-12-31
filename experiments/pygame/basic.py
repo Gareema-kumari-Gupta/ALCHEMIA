@@ -1,3 +1,5 @@
+"""Minimal Pygame drawing experiment with a quit event and FPS clock."""
+
 import pygame
 import time
 

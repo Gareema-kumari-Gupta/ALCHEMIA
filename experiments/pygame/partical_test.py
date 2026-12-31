@@ -1,3 +1,5 @@
+"""Pygame experiment for spawning and updating element-colored particles."""
+
 import pygame
 import math
 import random

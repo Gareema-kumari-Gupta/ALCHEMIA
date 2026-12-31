@@ -11,6 +11,7 @@ class ParticleImage:
     """Draw a source PNG as a lively cloud of particles instead of pixels."""
 
     def __init__(self, image, seed=7, particle_count=650, palette=None):
+        """Sample visible PNG pixels; optionally recolor them through a palette."""
         # Downsample before choosing points so loading stays fast for large art.
         sampled_image = cv2.resize(image, (100, 100), interpolation=cv2.INTER_AREA)
         if sampled_image.shape[2] == 4:
@@ -41,6 +42,7 @@ class ParticleImage:
             )
 
     def draw(self, frame, center, size, frame_index, opacity=1.0):
+        """Render the sampled image with breathing, drift, and twinkling dots."""
         """Render particles in the source image's silhouette with lively drift."""
         opacity = max(0.0, min(1.0, opacity))
         if opacity == 0:
@@ -71,6 +73,7 @@ class ParticleAtom:
     """Draw a dense element-colored core with a small moving particle halo."""
 
     def __init__(self, color, seed, particle_count=72):
+        """Create a repeatable particle layout for one element's reset atom."""
         self.color = color  # OpenCV BGR color for this element's particles.
         rng = random.Random(seed)
         self.particles = []
@@ -87,7 +90,7 @@ class ParticleAtom:
             self.particles.append((angle, distance, speed, radius, scattered))
 
     def draw(self, frame, center, size, frame_index, opacity=1.0):
-        """Render one atom; ``size`` is its restrained outer-cloud diameter."""
+        """Render the breathing nucleus, elliptical tracks, and orbiting dots."""
         opacity = max(0.0, min(1.0, opacity))
         if opacity <= 0:
             return

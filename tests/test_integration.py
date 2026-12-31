@@ -1,4 +1,6 @@
 
+"""Integration checks for resizing and compositing element artwork."""
+
 import cv2
 import numpy as np
 

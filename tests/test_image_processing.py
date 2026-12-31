@@ -1,4 +1,6 @@
 
+"""Unit checks for image resizing and basic frame blending."""
+
 import cv2
 import numpy as np
 

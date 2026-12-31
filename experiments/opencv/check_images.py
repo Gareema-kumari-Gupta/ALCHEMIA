@@ -1,3 +1,5 @@
+"""Print dimensions and transparency-channel details for element PNG assets."""
+
 import cv2
 
 images = ["fire", "water", "air"]

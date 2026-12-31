@@ -1,3 +1,5 @@
+"""Unit checks for element selection persistence and fist reset behavior."""
+
 from alchemia.gestures.gesture_toggle import update_active_element
 
 

@@ -1,3 +1,5 @@
+"""Pygame experiment that reads image pixels and draws a particle version."""
+
 # ============================================================
 # ALCHEMIA - IMAGE TO PARTICLES EXPERIMENT
 # ============================================================

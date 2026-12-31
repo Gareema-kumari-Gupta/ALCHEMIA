@@ -1,9 +1,13 @@
+"""Load and alpha-composite the air artwork over camera frames."""
+
 import cv2
 
 
 class Air:
+    """Transparent air-element artwork and its frame drawing operations."""
 
     def __init__(self, image_path):
+        """Load a BGRA image from ``image_path`` or report invalid input."""
 
         # Load the Air image, including transparency.
         self.image = cv2.imread(
@@ -22,6 +26,7 @@ class Air:
             raise ValueError("Air image must have 4 channels (BGRA).")
 
     def get_position(self, box_width, box_height, center_x, center_y):
+        """Return a 1.5x box-sized image rectangle centered on the hand."""
 
         # Calculate Air's display size.
         air_width = int(box_width * 1.5)
@@ -40,12 +45,14 @@ class Air:
 
 
     def resize(self, width, height):
+        """Resize the source image to the requested pixel dimensions."""
 
         # Resize the original Air image.
         return cv2.resize(self.image, (width, height))
 
     
     def draw(self, frame, x, y, width, height, opacity=1.0):
+        """Blend the image into ``frame``, clipping edges and honoring opacity."""
 
         # Resize Air to the required dimensions.
         air_resized = self.resize(width, height)

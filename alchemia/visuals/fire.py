@@ -1,11 +1,15 @@
 
+"""Load, animate, and alpha-composite the fire artwork."""
+
 import math
 import cv2
 
 
 class Fire:
+    """Transparent fire artwork with a smooth size-flicker helper."""
 
     def __init__(self, image_path):
+        """Load a BGRA fire image and initialize its animation counter."""
 
         # Load the Fire image, including its transparency.
         self.image = cv2.imread(
@@ -27,6 +31,7 @@ class Fire:
         self.animation_frame = 0
 
     def get_flicker_scale(self):
+        """Return a smoothly oscillating multiplier for fire size."""
 
         # Calculate a smooth animation value.
         flicker = math.sin(self.animation_frame * 0.1)
@@ -35,6 +40,7 @@ class Fire:
         return 1 + flicker * 0.112
 
     def get_position(self, box_width, box_height, center_x, center_y):
+        """Return the flickering 1.5x box-sized image rectangle."""
 
         # Calculate Fire's original size.
         fire_width = int(box_width * 1.5)
@@ -54,11 +60,13 @@ class Fire:
         return fire_width, fire_height, fire_x, fire_y
 
     def resize(self, width, height):
+        """Resize the source image to the requested pixel dimensions."""
 
         # Resize the original Fire image.
         return cv2.resize(self.image, (width, height))
 
     def draw(self, frame, x, y, width, height, opacity=1.0):
+        """Blend the image into ``frame``, clipping edges and honoring opacity."""
 
         # Resize Fire to the required dimensions.
         fire_resized = self.resize(width, height)

@@ -86,6 +86,7 @@ class HandTracker:
     # ========================================================
 
     def __init__(self):
+        """Create the MediaPipe video detector and open the default webcam."""
 
         # __init__() is a special method.
         #
@@ -191,6 +192,7 @@ class HandTracker:
     # ========================================================
 
     def get_frame(self):
+        """Capture a mirrored frame and return it with detected hand landmarks."""
 
         # This method captures a frame from the webcam
         # and sends it to MediaPipe for hand detection.
@@ -372,6 +374,7 @@ class HandTracker:
     # ========================================================
 
     def close(self):
+        """Release webcam and MediaPipe resources held by this tracker."""
 
         # This method is called when we want to stop
         # using the webcam and MediaPipe detector.
