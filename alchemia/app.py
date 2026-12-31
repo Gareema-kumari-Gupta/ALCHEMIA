@@ -95,7 +95,15 @@ def run():
     element_list = (elements["FIRE"], elements["WATER"], elements["AIR"])
     particle_images = {
         "FIRE": ParticleImage(elements["FIRE"].image, seed=41),
-        "WATER": ParticleImage(elements["WATER"].image, seed=53),
+        "WATER": ParticleImage(
+            elements["WATER"].image,
+            seed=53,
+            palette=(
+                (255, 255, 255),  # bright white
+                (255, 225, 190),  # pale icy blue
+                (255, 110, 35),   # saturated blue
+            ),
+        ),
         "AIR": ParticleImage(elements["AIR"].image, seed=67),
     }
     particle_atoms = (

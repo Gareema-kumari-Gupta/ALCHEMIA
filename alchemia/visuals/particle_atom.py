@@ -10,7 +10,7 @@ import numpy as np
 class ParticleImage:
     """Draw a source PNG as a lively cloud of particles instead of pixels."""
 
-    def __init__(self, image, seed=7, particle_count=650):
+    def __init__(self, image, seed=7, particle_count=650, palette=None):
         # Downsample before choosing points so loading stays fast for large art.
         sampled_image = cv2.resize(image, (100, 100), interpolation=cv2.INTER_AREA)
         if sampled_image.shape[2] == 4:
@@ -25,6 +25,16 @@ class ParticleImage:
         self.particles = []
         for y, x in points:
             color = tuple(int(channel) for channel in sampled_image[y, x, :3])
+            if palette:
+                # Blend through palette stops from the top of the silhouette
+                # to the bottom, giving water a white-to-blue color flow.
+                position = (y / 99) * (len(palette) - 1)
+                stop = min(int(position), len(palette) - 2)
+                blend = position - stop
+                color = tuple(
+                    int(palette[stop][channel] * (1 - blend) + palette[stop + 1][channel] * blend)
+                    for channel in range(3)
+                )
             self.particles.append(
                 (x / 99 - 0.5, y / 99 - 0.5, color, rng.uniform(0, math.tau),
                  rng.uniform(0.6, 1.5), rng.choice((2, 2, 3, 3, 4)))
